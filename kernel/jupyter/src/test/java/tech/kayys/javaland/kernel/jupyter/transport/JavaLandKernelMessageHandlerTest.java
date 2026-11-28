@@ -213,6 +213,53 @@ class JavaLandKernelMessageHandlerTest {
         }
     }
 
+    @Test
+    void historyTailReturnsOnlyStoredCellInputsInExecutionOrder() throws Exception {
+        try (var handler = new JavaLandKernelMessageHandler(new JavaLandKernel())) {
+            handler.handle(inbound("execute_request", Map.of(
+                    "code", "int first = 1;", "silent", false, "store_history", true)));
+            handler.handle(inbound("execute_request", Map.of(
+                    "code", "int ignored = 2;", "silent", false, "store_history", false)));
+            handler.handle(inbound("execute_request", Map.of(
+                    "code", "int third = 3;", "silent", false, "store_history", true)));
+
+            var response = handler.handle(inbound("history_request", Map.of(
+                    "hist_access_type", "tail", "n", 1, "output", false))).getFirst();
+
+            assertEquals("history_reply", response.message().header().messageType());
+            assertEquals(List.of(List.of(0, 2, "int third = 3;")),
+                    response.message().content().get("history"));
+        }
+    }
+
+    @Test
+    void historyRangeAndSearchSupportUniqueEntries() throws Exception {
+        try (var handler = new JavaLandKernelMessageHandler(new JavaLandKernel())) {
+            handler.handle(inbound("execute_request", Map.of(
+                    "code", "System.out.println(1);", "silent", false, "store_history", true)));
+            handler.handle(inbound("execute_request", Map.of(
+                    "code", "System.out.println(1);", "silent", false, "store_history", true)));
+            handler.handle(inbound("execute_request", Map.of(
+                    "code", "System.out.println(3);", "silent", false, "store_history", true)));
+
+            var range = handler.handle(inbound("history_request", Map.of(
+                    "hist_access_type", "range", "start", 2, "stop", 4))).getFirst();
+            assertEquals(List.of(
+                    List.of(0, 2, "System.out.println(1);"),
+                    List.of(0, 3, "System.out.println(3);")),
+                    range.message().content().get("history"));
+
+            var search = handler.handle(inbound("history_request", Map.of(
+                    "hist_access_type", "search",
+                    "pattern", "System\\\\.out",
+                    "unique", true))).getFirst();
+            assertEquals(List.of(
+                    List.of(0, 1, "System.out.println(1);"),
+                    List.of(0, 3, "System.out.println(3);")),
+                    search.message().content().get("history"));
+        }
+    }
+
     private static JupyterInboundMessage inboundWithId(
             String id, JupyterZmqChannel channel, String type,
             Map<String, Object> content, Map<String, Object> parent) {
