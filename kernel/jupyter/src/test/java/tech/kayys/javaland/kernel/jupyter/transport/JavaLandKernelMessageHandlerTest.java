@@ -121,6 +121,21 @@ class JavaLandKernelMessageHandlerTest {
     }
 
     @Test
+    void controlShutdownReturnsRestartFlagAndClosesHandlerIdempotently() throws Exception {
+        var handler = new JavaLandKernelMessageHandler(new JavaLandKernel());
+        var response = handler.handle(inbound(JupyterZmqChannel.CONTROL,
+                "shutdown_request", Map.of("restart", true))).getFirst();
+
+        assertEquals(JupyterZmqChannel.CONTROL, response.channel());
+        assertEquals("shutdown_reply", response.message().header().messageType());
+        assertEquals(Map.of("restart", true), response.message().content());
+
+        handler.close();
+        handler.close();
+        assertTrue(handler.handle(inbound("kernel_info_request", Map.of())).isEmpty());
+    }
+
+    @Test
     void executePublishesCellScopedStdoutAndStderrEvents() throws Exception {
         try (var handler = new JavaLandKernelMessageHandler(new JavaLandKernel())) {
             var responses = handler.handle(inbound("execute_request", Map.of(
