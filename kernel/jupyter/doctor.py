@@ -11,12 +11,13 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from install import latest_source_mtime, resolve_kernel_jar
+from install import JAR_NAME, NATIVE_JAR_NAME, latest_source_mtime, resolve_kernel_jar, resolve_native_kernel_jar
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Inspect the installed JavaLand Jupyter kernelspec")
-    parser.add_argument("--kernel-name", default="javaland", help="Kernelspec name to inspect.")
+    parser.add_argument("--kernel-name", help="Kernelspec name to inspect (defaults based on --native).")
+    parser.add_argument("--native", action="store_true", help="Inspect the experimental native kernelspec and artifact.")
     parser.add_argument("--prefix", help="Inspect a specific Jupyter prefix instead of auto-discovery.")
     parser.add_argument("--verbose", action="store_true", help="Print the resolved kernelspec JSON.")
     return parser.parse_args()
@@ -89,14 +90,16 @@ def format_timestamp(path: Path) -> str:
 def main() -> int:
     args = parse_args()
     base_dir = Path(__file__).resolve().parent
-    installed_kernel_json = find_installed_kernel(args.kernel_name, args.prefix)
+    kernel_name = args.kernel_name or ("javaland-native" if args.native else "javaland")
+    jar_name = NATIVE_JAR_NAME if args.native else JAR_NAME
+    installed_kernel_json = find_installed_kernel(kernel_name, args.prefix)
 
     print("JavaLand Jupyter kernel doctor")
     print(f"  module dir:           {base_dir}")
-    print(f"  kernel name:          {args.kernel_name}")
+    print(f"  kernel name:          {kernel_name}")
 
     try:
-        freshest_local_jar = resolve_kernel_jar(base_dir, None)
+        freshest_local_jar = (resolve_native_kernel_jar(base_dir, None) if args.native else resolve_kernel_jar(base_dir, None))
     except FileNotFoundError as exc:
         print(f"❌ {exc}")
         return 1
@@ -112,7 +115,9 @@ def main() -> int:
 
     if installed_kernel_json is None:
         print("❌ installed kernelspec: not found")
-        print("   hint: run `python3 install.py --user` after building a fresh jar.")
+        installer = "install_native.py" if args.native else "install.py"
+        build_hint = "./gradlew :kernel:jupyter:nativeFatJar" if args.native else "./gradlew :kernel:jupyter:fatJar"
+        print(f"   hint: run `python3 {installer} --user` after `{build_hint}`.")
         return 1
 
     spec = load_kernel_spec(installed_kernel_json)
@@ -157,7 +162,7 @@ def main() -> int:
     else:
         print("✅ installed jar is fresh relative to current source files")
 
-    expected_installed_jar = installed_dir / "javaland-kernel.jar"
+    expected_installed_jar = installed_dir / jar_name
     if installed_jar.resolve() != expected_installed_jar.resolve():
         print("⚠️  kernelspec does not point at the copied jar inside its install directory")
         print(f"   expected installed jar: {expected_installed_jar}")
