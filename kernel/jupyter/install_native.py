@@ -15,7 +15,6 @@ from pathlib import Path
 
 from install import (
     NATIVE_JAR_NAME,
-    latest_source_mtime,
     render_kernel_spec,
     resolve_install_base,
     resolve_native_kernel_jar,
