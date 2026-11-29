@@ -81,6 +81,31 @@ The native path now has real-socket interoperability coverage for signed Shell
 requests/replies, Control interrupt and shutdown, Heartbeat echo, JShell cell
 execution, IOPub output, and stdin round trips. The native artifact remains opt-in until it is exercised through a real Jupyter frontend and the packaging and installation workflow is validated on supported developer environments.
 
+### Real Jupyter frontend smoke test
+
+The optional frontend harness uses the Python `jupyter_client` package only as a
+test driver. It starts the installed native kernelspec through the same
+KernelManager path used by Jupyter clients and checks the protocol end to end;
+Python is not part of the JavaLand runtime or kernel artifact.
+
+After building and installing the native kernel:
+
+```bash
+python3 -m pip install jupyter_client
+python3 native_frontend_smoke.py
+```
+
+The harness verifies startup/kernel-info, Java execution and MIME results,
+completion, inspection, completeness, history, and an interactive stdin
+round-trip. Add `--include-interrupt` to exercise Control-channel interruption
+as well. The test requires a local environment that permits TCP/ZeroMQ
+connections and a JDK compatible with the built artifact.
+
+This is an opt-in developer test, not a CI pass claim. Run it against the
+native kernelspec after protocol or launcher changes; keep the native
+kernelspec experimental until it passes on supported developer environments.
+
+
 An isolated experimental kernelspec is now available. It installs as
 `javaland-native` and does not modify the compatibility `javaland` kernel:
 
