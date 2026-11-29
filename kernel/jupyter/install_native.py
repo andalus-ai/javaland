@@ -71,7 +71,7 @@ def main() -> int:
 
     install_dir.mkdir(parents=True, exist_ok=True)
     shutil.copy2(jar_src, install_dir / NATIVE_JAR_NAME)
-    (install_dir / "kernel.json").write_text(json.dumps(kernel_spec, indent=2) + "\\n")
+    (install_dir / "kernel.json").write_text(json.dumps(kernel_spec, indent=2) + "\n")
 
     print(f"✅ Experimental native kernel installed: {install_dir}")
     print("   The compatibility 'javaland' kernelspec is unchanged.")
