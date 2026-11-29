@@ -172,6 +172,116 @@ class JupyterKernelCoordinatorInteropTest {
         }
     }
 
+
+    @Test
+    void realKernelExecutesCellPublishesIopubAndCompletesStdinRoundTrip() throws Exception {
+        JupyterConnectionConfig config = connectionConfig();
+        JupyterMessageCodec messageCodec = new JupyterMessageCodec();
+        JupyterMultipartCodec multipartCodec = new JupyterMultipartCodec();
+        byte[] frontendIdentity = "javaland-frontend".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+
+        try (JupyterZmqTransport transport = JupyterZmqTransport.bind(config);
+             ZContext clients = new ZContext()) {
+            ZMQ.Socket shell = clients.createSocket(SocketType.DEALER);
+            shell.setIdentity(frontendIdentity);
+            shell.setLinger(0);
+            shell.setReceiveTimeOut(5_000);
+            assertTrue(shell.connect(transport.endpoints(config).get(
+                    tech.kayys.javaland.transport.jupyter.zmq.JupyterZmqChannel.SHELL)));
+
+            ZMQ.Socket stdin = clients.createSocket(SocketType.DEALER);
+            stdin.setIdentity(frontendIdentity);
+            stdin.setLinger(0);
+            stdin.setReceiveTimeOut(5_000);
+            assertTrue(stdin.connect(transport.endpoints(config).get(
+                    tech.kayys.javaland.transport.jupyter.zmq.JupyterZmqChannel.STDIN)));
+
+            ZMQ.Socket iopub = clients.createSocket(SocketType.SUB);
+            iopub.subscribe(new byte[0]);
+            iopub.setLinger(0);
+            iopub.setReceiveTimeOut(5_000);
+            assertTrue(iopub.connect(transport.endpoints(config).get(
+                    tech.kayys.javaland.transport.jupyter.zmq.JupyterZmqChannel.IOPUB)));
+
+            JavaLandKernelMessageHandler handler = new JavaLandKernelMessageHandler();
+            JupyterKernelCoordinator coordinator =
+                    new JupyterKernelCoordinator(transport, config, messageCodec, handler, false);
+            AtomicReference<Throwable> coordinatorFailure = new AtomicReference<>();
+            Thread eventLoop = new Thread(() -> {
+                try {
+                    coordinator.run();
+                } catch (Throwable failure) {
+                    coordinatorFailure.set(failure);
+                }
+            }, "jupyter-real-kernel-interop-test");
+            eventLoop.start();
+
+            try {
+                // Allow the SUB subscription to propagate before the first PUB event.
+                Thread.sleep(200);
+                JupyterMessage execute = new JupyterMessage(
+                        new JupyterMessageHeader("execute-stdin-1", "test", "session-real-kernel",
+                                Instant.now().toString(), "execute_request", "5.3"),
+                        Map.of(), Map.of(),
+                        Map.of("code", "System.out.println(\\"cell stdout\\"); "
+                                        + "new java.util.Scanner(System.in).nextLine()",
+                                "silent", false, "store_history", true, "allow_stdin", true));
+                sendFrames(shell, multipartCodec.encode(new JupyterWireMessage(
+                        List.of(), messageCodec.encode(execute, config))));
+
+                JupyterWireMessage inputWire = multipartCodec.decode(receiveFrames(stdin));
+                JupyterMessage inputRequest = messageCodec.decode(inputWire.message(), config);
+                assertEquals("input_request", inputRequest.header().messageType());
+                assertEquals("execute-stdin-1", inputRequest.parentHeader().get("msg_id"));
+                assertEquals(1, inputWire.identities().size());
+
+                JupyterMessage inputReply = new JupyterMessage(
+                        new JupyterMessageHeader("input-reply-1", "test", "session-real-kernel",
+                                Instant.now().toString(), "input_reply", "5.3"),
+                        Map.of("msg_id", "execute-stdin-1"), Map.of(),
+                        Map.of("value", "frontend input"));
+                sendFrames(stdin, multipartCodec.encode(new JupyterWireMessage(
+                        List.of(), messageCodec.encode(inputReply, config))));
+
+                List<String> iopubTypes = new ArrayList<>();
+                boolean idle = false;
+                while (!idle) {
+                    JupyterWireMessage eventWire = multipartCodec.decode(receiveFrames(iopub));
+                    JupyterMessage event = messageCodec.decode(eventWire.message(), config);
+                    iopubTypes.add(event.header().messageType());
+                    if ("stream".equals(event.header().messageType())) {
+                        assertEquals("cell stdout", event.content().get("text").toString().strip());
+                    }
+                    if ("execute_result".equals(event.header().messageType())) {
+                        @SuppressWarnings("unchecked")
+                        Map<String, Object> data = (Map<String, Object>) event.content().get("data");
+                        assertEquals("frontend input", data.get("text/plain"));
+                    }
+                    idle = "status".equals(event.header().messageType())
+                            && "idle".equals(event.content().get("execution_state"));
+                }
+
+                JupyterWireMessage shellWire = multipartCodec.decode(receiveFrames(shell));
+                JupyterMessage executeReply = messageCodec.decode(shellWire.message(), config);
+                assertEquals("execute_reply", executeReply.header().messageType());
+                assertEquals("execute-stdin-1", executeReply.parentHeader().get("msg_id"));
+                assertEquals("ok", executeReply.content().get("status"));
+                assertTrue(iopubTypes.containsAll(List.of(
+                        "status", "execute_input", "stream", "execute_result")));
+                assertNull(coordinatorFailure.get(), "Coordinator failed during real kernel execution");
+            } finally {
+                coordinator.stop();
+                eventLoop.join(3_000);
+                coordinator.close();
+                shell.close();
+                stdin.close();
+                iopub.close();
+            }
+            assertFalse(eventLoop.isAlive(), "Coordinator event loop did not stop");
+            assertNull(coordinatorFailure.get(), "Coordinator failed during shutdown");
+        }
+    }
+
     private static JupyterConnectionConfig connectionConfig() throws Exception {
         int[] ports = new int[5];
         List<ServerSocket> reservations = new ArrayList<>();
