@@ -1,0 +1,2 @@
+# Optional integration-test dependency; not part of the JavaLand runtime.
+jupyter_client>=8.6,<9
