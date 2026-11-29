@@ -52,6 +52,30 @@ archive preview rendering, table rendering, summary rendering, stats preview ren
 utilities outside it so new notebook magics can evolve without turning the
 kernel class back into a registry plus documentation dump.
 
+## Native protocol launcher (migration path)
+
+JavaLand also has an experimental launcher that uses its own connection-file
+parser, JeroMQ transport, protocol coordinator, and notebook message handler.
+It is intentionally separate from the installed kernelspec while protocol
+parity and end-to-end interoperability are being completed.
+
+After building the standalone kernel jar, it can be started explicitly with:
+
+```bash
+java -cp build/libs/javaland-kernel.jar \
+  tech.kayys.javaland.kernel.jupyter.NativeJupyterKernelLauncher \
+  /path/to/jupyter-connection.json
+```
+
+The launcher binds the five endpoints from the supplied Jupyter connection
+file and installs a JVM shutdown hook that closes the coordinator, message
+handler, and owned transport. It does not change the default kernelspec or
+the existing `KernelLauncher` entry point.
+
+This migration path is not yet the default: Jupyter Control shutdown handling,
+inspect-request support, and full frontend interoperability still need to be
+validated before switching the installed launcher.
+
 ## Build & Install
 
 ```bash
