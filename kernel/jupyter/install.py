@@ -82,11 +82,11 @@ def resolve_native_kernel_jar(base_dir: Path, explicit: str | None) -> Path:
         existing.sort(key=lambda path: (path.stat().st_mtime, str(path)))
         return existing[-1]
 
-    searched = "\\n".join(f"  - {path}" for path in candidates)
+    searched = "\n".join(f"  - {path}" for path in candidates)
     raise FileNotFoundError(
         "JavaLand native kernel jar not found. Build it first with "
         "`./gradlew :kernel:jupyter:nativeFatJar`.\n"
-        f"Searched:\\n{searched}"
+        f"Searched:\n{searched}"
     )
 
 
@@ -141,11 +141,19 @@ def render_kernel_spec(template_path: Path, install_dir: Path, display_name: str
 
 
 def latest_source_mtime(base_dir: Path) -> tuple[float, Path]:
+    repository_dir = base_dir.parents[1]
     candidates = [
         base_dir / "src" / "main" / "java",
         base_dir / "src" / "main" / "resources",
         base_dir / "pom.xml",
         base_dir / "build.gradle.kts",
+        repository_dir / "settings.gradle.kts",
+        repository_dir / "runtime" / "execution" / "src" / "main",
+        repository_dir / "runtime" / "execution" / "build.gradle.kts",
+        repository_dir / "protocol" / "jupyter" / "src" / "main",
+        repository_dir / "protocol" / "jupyter" / "build.gradle.kts",
+        repository_dir / "transport" / "jupyter-zmq" / "src" / "main",
+        repository_dir / "transport" / "jupyter-zmq" / "build.gradle.kts",
     ]
     latest_path = base_dir
     latest_mtime = 0.0
