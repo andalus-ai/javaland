@@ -173,6 +173,70 @@ class JupyterKernelCoordinatorInteropTest {
     }
 
 
+
+    @Test
+    void realKernelShutdownRepliesBeforeCoordinatorAndHandlerClose() throws Exception {
+        JupyterConnectionConfig config = connectionConfig();
+        JupyterMessageCodec messageCodec = new JupyterMessageCodec();
+        JupyterMultipartCodec multipartCodec = new JupyterMultipartCodec();
+        byte[] frontendIdentity = "javaland-shutdown-frontend".getBytes(
+                java.nio.charset.StandardCharsets.UTF_8);
+
+        try (JupyterZmqTransport transport = JupyterZmqTransport.bind(config);
+             ZContext clients = new ZContext()) {
+            ZMQ.Socket control = clients.createSocket(SocketType.DEALER);
+            control.setIdentity(frontendIdentity);
+            control.setLinger(0);
+            control.setReceiveTimeOut(5_000);
+            assertTrue(control.connect(transport.endpoints(config).get(
+                    tech.kayys.javaland.transport.jupyter.zmq.JupyterZmqChannel.CONTROL)));
+
+            JavaLandKernelMessageHandler handler = new JavaLandKernelMessageHandler();
+            JupyterKernelCoordinator coordinator =
+                    new JupyterKernelCoordinator(transport, config, messageCodec, handler, false);
+            AtomicReference<Throwable> coordinatorFailure = new AtomicReference<>();
+            Thread eventLoop = new Thread(() -> {
+                try {
+                    coordinator.run();
+                } catch (Throwable failure) {
+                    coordinatorFailure.set(failure);
+                }
+            }, "jupyter-real-kernel-shutdown-interop-test");
+            eventLoop.start();
+
+            JupyterMessage shutdown = new JupyterMessage(
+                    new JupyterMessageHeader("shutdown-real-1", "test", "session-shutdown",
+                            Instant.now().toString(), "shutdown_request", "5.3"),
+                    Map.of(), Map.of(), Map.of("restart", true));
+            try {
+                sendFrames(control, multipartCodec.encode(new JupyterWireMessage(
+                        List.of(), messageCodec.encode(shutdown, config))));
+
+                JupyterWireMessage replyWire = multipartCodec.decode(receiveFrames(control));
+                JupyterMessage reply = messageCodec.decode(replyWire.message(), config);
+                assertEquals("shutdown_reply", reply.header().messageType());
+                assertEquals("shutdown-real-1", reply.parentHeader().get("msg_id"));
+                assertEquals(true, reply.content().get("restart"));
+                assertEquals(1, replyWire.identities().size(),
+                        "Control ROUTER reply must preserve the frontend identity");
+
+                eventLoop.join(3_000);
+                assertFalse(eventLoop.isAlive(), "Coordinator did not exit after shutdown_reply");
+                assertFalse(coordinator.isRunning(), "Coordinator must stop after shutdown");
+                assertNull(coordinatorFailure.get(), "Coordinator failed during shutdown");
+
+                JupyterInboundMessage afterClose = new JupyterInboundMessage(
+                        tech.kayys.javaland.transport.jupyter.zmq.JupyterZmqChannel.CONTROL,
+                        List.of(frontendIdentity), shutdown);
+                assertTrue(handler.handle(afterClose).isEmpty(),
+                        "The coordinator must close the actual kernel handler");
+            } finally {
+                coordinator.close();
+                control.close();
+            }
+        }
+    }
+
     private static JupyterConnectionConfig connectionConfig() throws Exception {
         int[] ports = new int[5];
         List<ServerSocket> reservations = new ArrayList<>();
