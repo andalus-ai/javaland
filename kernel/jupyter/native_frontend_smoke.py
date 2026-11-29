@@ -205,9 +205,14 @@ def main() -> int:
                 raise TimeoutError("Kernel did not publish busy status before interrupt")
             manager.interrupt_kernel()
             interrupted_reply = receive_shell_reply(client, running_id, args.timeout_secs)
-            if interrupted_reply.get("status") not in {"error", "ok"}:
-                raise AssertionError(f"Unexpected interrupt reply: {interrupted_reply}")
+            if interrupted_reply.get("status") != "error":
+                raise AssertionError(f"Expected interrupted execution to return error status: {interrupted_reply}")
             checks.append("Control-channel interrupt")
+
+        manager.shutdown_kernel(now=False)
+        if manager.is_alive():
+            raise AssertionError("Kernel process remained alive after shutdown request")
+        checks.append("Control-channel shutdown")
 
         print(f"JavaLand Jupyter frontend smoke test passed: {args.kernel_name}")
         for check in checks:
