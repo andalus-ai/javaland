@@ -79,9 +79,28 @@ the existing `KernelLauncher` entry point.
 
 The native path now has real-socket interoperability coverage for signed Shell
 requests/replies, Control interrupt and shutdown, Heartbeat echo, JShell cell
-execution, IOPub output, and stdin round trips. The native artifact remains
-opt-in until it is exercised through a real Jupyter frontend and the packaging
-and installation workflow is validated on supported developer environments.
+execution, IOPub output, and stdin round trips. The native artifact remains opt-in until it is exercised through a real Jupyter frontend and the packaging and installation workflow is validated on supported developer environments.
+
+An isolated experimental kernelspec is now available. It installs as
+`javaland-native` and does not modify the compatibility `javaland` kernel:
+
+```bash
+./gradlew :kernel:jupyter:nativeFatJar
+python3 install_native.py --user --dry-run
+python3 install_native.py --user
+python3 doctor.py --native
+```
+
+Select **JavaLand Native (Experimental)** in Jupyter to exercise the native
+protocol path. The native installer copies only
+`javaland-kernel-native.jar`; the standard installer continues to resolve and
+install `javaland-kernel.jar`. Both kernelspecs can coexist. The native doctor
+checks the matching artifact and install directory. The normal
+`doctor.py` invocation continues to inspect the compatibility kernel.
+
+The freshness check includes the kernel, execution, protocol, and ZeroMQ
+transport module sources, because all four contribute to the runnable native
+artifact.
 
 ## Build & Install
 
