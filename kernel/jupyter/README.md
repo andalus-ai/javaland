@@ -72,9 +72,11 @@ file and installs a JVM shutdown hook that closes the coordinator, message
 handler, and owned transport. It does not change the default kernelspec or
 the existing `KernelLauncher` entry point.
 
-This migration path is not yet the default: Jupyter Control shutdown handling,
-inspect-request support, and full frontend interoperability still need to be
-validated before switching the installed launcher.
+The native path now has real-socket interoperability coverage for signed Shell
+requests/replies, Control interrupt and shutdown, Heartbeat echo, JShell cell
+execution, IOPub output, and stdin round trips. The native artifact remains
+opt-in until it is exercised through a real Jupyter frontend and the packaging
+and installation workflow is validated on supported developer environments.
 
 ## Build & Install
 
