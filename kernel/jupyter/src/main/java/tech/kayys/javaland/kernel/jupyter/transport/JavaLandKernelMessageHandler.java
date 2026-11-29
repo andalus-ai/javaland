@@ -44,6 +44,7 @@ public final class JavaLandKernelMessageHandler implements JupyterAsyncMessageHa
     private final NotebookDisplayPublisher displayPublisher = new NotebookDisplayPublisher();
     private final AtomicReference<JupyterInboundMessage> activeExecution = new AtomicReference<>();
     private int executionCount;
+    private final Map<Integer, String> history = new LinkedHashMap<>();
 
     public JavaLandKernelMessageHandler() {
         this.stdin = new JupyterStdinInputStream(this::requestInput);
@@ -136,6 +137,7 @@ public final class JavaLandKernelMessageHandler implements JupyterAsyncMessageHa
             case "execute_request" -> execute(inbound);
             case "complete_request" -> complete(inbound);
             case "is_complete_request" -> isComplete(inbound);
+            case "history_request" -> history(inbound);
             default -> List.of();
         };
     }
@@ -155,6 +157,9 @@ public final class JavaLandKernelMessageHandler implements JupyterAsyncMessageHa
         boolean silent = booleanValue(request.get("silent"), false);
         boolean storeHistory = booleanValue(request.get("store_history"), true);
         int count = storeHistory && !silent ? ++executionCount : executionCount;
+        if (storeHistory && !silent) {
+            history.put(count, code);
+        }
         List<JupyterOutboundMessage> messages = new ArrayList<>();
         messages.add(iopub(inbound, "status", Map.of("execution_state", "busy")));
         if (!silent) {
@@ -270,6 +275,68 @@ public final class JavaLandKernelMessageHandler implements JupyterAsyncMessageHa
                 ? Map.of("status", "incomplete", "indent", "    ")
                 : Map.of("status", "complete");
         return List.of(reply(inbound, "is_complete_reply", content));
+    }
+
+    /**
+     * Returns the in-memory input history for this kernel session.
+     *
+     * <p>History is scoped to this handler instance and contains only requests whose
+     * {@code store_history} flag was true. Output history is not advertised because
+     * the kernel does not yet retain a stable textual representation of rich results.</p>
+     */
+    private List<JupyterOutboundMessage> history(JupyterInboundMessage inbound) {
+        Map<String, Object> request = inbound.message().content();
+        String access = stringValue(request.get("hist_access_type"), "tail");
+        boolean unique = booleanValue(request.get("unique"), false);
+        List<List<Object>> entries = new ArrayList<>();
+        switch (access) {
+            case "tail" -> {
+                int limit = Math.max(0, integerValue(request.get("n"), 10));
+                List<Map.Entry<Integer, String>> all = new ArrayList<>(history.entrySet());
+                int start = Math.max(0, all.size() - limit);
+                appendHistory(entries, all.subList(start, all.size()), unique);
+            }
+            case "range" -> {
+                int start = Math.max(1, integerValue(request.get("start"), 1));
+                int stop = Math.max(start, integerValue(request.get("stop"), executionCount + 1));
+                List<Map.Entry<Integer, String>> matching = history.entrySet().stream()
+                        .filter(entry -> entry.getKey() >= start && entry.getKey() < stop)
+                        .toList();
+                appendHistory(entries, matching, unique);
+            }
+            case "search" -> {
+                String pattern = stringValue(request.get("pattern"), ".*")
+                        .replace("%", ".*");
+                java.util.regex.Pattern compiled;
+                try {
+                    compiled = java.util.regex.Pattern.compile(pattern);
+                } catch (java.util.regex.PatternSyntaxException invalidPattern) {
+                    return List.of(reply(inbound, "history_reply", Map.of("history", List.of())));
+                }
+                List<Map.Entry<Integer, String>> matching = history.entrySet().stream()
+                        .filter(entry -> compiled.matcher(entry.getValue()).find())
+                        .toList();
+                int limit = Math.max(0, integerValue(request.get("n"), matching.size()));
+                appendHistory(entries, matching.subList(0, Math.min(limit, matching.size())), unique);
+            }
+            default -> {
+                return List.of(reply(inbound, "history_reply", Map.of("history", List.of())));
+            }
+        }
+        return List.of(reply(inbound, "history_reply", Map.of("history", entries)));
+    }
+
+    private static void appendHistory(
+            List<List<Object>> target,
+            List<Map.Entry<Integer, String>> source,
+            boolean unique) {
+        java.util.Set<String> seen = unique ? new java.util.HashSet<>() : null;
+        for (Map.Entry<Integer, String> entry : source) {
+            if (seen != null && !seen.add(entry.getValue())) {
+                continue;
+            }
+            target.add(List.of(0, entry.getKey(), entry.getValue()));
+        }
     }
 
     private Map<String, Object> kernelInfo() {
