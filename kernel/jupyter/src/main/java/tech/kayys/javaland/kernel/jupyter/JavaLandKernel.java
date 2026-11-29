@@ -244,6 +244,12 @@ public class JavaLandKernel extends BaseKernel {
         return completer.complete(code, cursor);
     }
 
+    /** Inspects the symbol at the cursor without evaluating notebook source. */
+    public List<JavaExecutionSession.InspectionEntry> inspect(
+            String code, int cursor, boolean includeJavadoc) {
+        return session.inspect(code, cursor, includeJavadoc);
+    }
+
     @Override
     public String isComplete(String code) { return session.isComplete(code); }
 
