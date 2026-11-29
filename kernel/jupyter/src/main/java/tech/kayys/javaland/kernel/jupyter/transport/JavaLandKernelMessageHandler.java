@@ -5,6 +5,7 @@ import org.dflib.jjava.jupyter.kernel.ReplacementOptions;
 import org.dflib.jjava.jupyter.kernel.display.DisplayData;
 import org.dflib.jjava.jupyter.kernel.display.mime.MIMEType;
 import tech.kayys.javaland.kernel.jupyter.JavaLandKernel;
+import tech.kayys.javaland.runtime.JavaExecutionSession;
 import tech.kayys.javaland.kernel.jupyter.NotebookExecutionResult;
 import tech.kayys.javaland.kernel.jupyter.NotebookDisplayEvent;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -135,6 +136,7 @@ public final class JavaLandKernelMessageHandler implements JupyterAsyncMessageHa
             case "kernel_info_request" -> List.of(reply(inbound, "kernel_info_reply", kernelInfo()));
             case "execute_request" -> execute(inbound);
             case "complete_request" -> complete(inbound);
+            case "inspect_request" -> inspect(inbound);
             case "is_complete_request" -> isComplete(inbound);
             default -> List.of();
         };
@@ -246,6 +248,31 @@ public final class JavaLandKernelMessageHandler implements JupyterAsyncMessageHa
         if (text != null && !text.isEmpty()) {
             messages.add(iopub(inbound, "stream", Map.of("name", name, "text", text)));
         }
+    }
+
+    private List<JupyterOutboundMessage> inspect(JupyterInboundMessage inbound) {
+        Map<String, Object> request = inbound.message().content();
+        String code = stringValue(request.get("code"), "");
+        int cursor = integerValue(request.get("cursor_pos"), code.length());
+        int boundedCursor = Math.max(0, Math.min(cursor, code.length()));
+        int detailLevel = integerValue(request.get("detail_level"), 0);
+        List<JavaExecutionSession.InspectionEntry> entries =
+                kernel.inspect(code, boundedCursor, detailLevel > 0);
+        if (entries.isEmpty()) {
+            return List.of(reply(inbound, "inspect_reply", Map.of(
+                    "status", "ok", "found", false, "data", Map.of(), "metadata", Map.of())));
+        }
+
+        String text = entries.stream()
+                .map(entry -> entry.javadoc() == null || entry.javadoc().isBlank()
+                        ? entry.signature()
+                        : entry.signature() + System.lineSeparator() + entry.javadoc())
+                .distinct()
+                .collect(java.util.stream.Collectors.joining(
+                        System.lineSeparator() + System.lineSeparator()));
+        return List.of(reply(inbound, "inspect_reply", Map.of(
+                "status", "ok", "found", true,
+                "data", Map.of("text/plain", text), "metadata", Map.of())));
     }
 
     private List<JupyterOutboundMessage> complete(JupyterInboundMessage inbound) throws Exception {
