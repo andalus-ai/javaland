@@ -8,6 +8,7 @@ The JavaLand runtime itself remains Java-only.
 from __future__ import annotations
 
 import argparse
+from queue import Empty
 import sys
 import time
 from typing import Any
@@ -42,11 +43,8 @@ def wait_for_iopub_idle(
         remaining = max(0.1, min(1.0, deadline - time.monotonic()))
         try:
             message = client.get_iopub_msg(timeout=remaining)
-        except Exception as exc:
-            if exc.__class__.__name__ in {"Empty", "TimeoutError"}:
-                message = None
-            else:
-                raise
+        except Empty:
+            message = None
         if message and message.get("parent_header", {}).get("msg_id") == parent_id:
             events.append(message)
             if message.get("msg_type") == "status" and message.get("content", {}).get("execution_state") == "idle":
@@ -55,11 +53,8 @@ def wait_for_iopub_idle(
         if stdin_reply is not None and not stdin_replied:
             try:
                 request = client.get_stdin_msg(timeout=0.05)
-            except Exception as exc:
-                if exc.__class__.__name__ in {"Empty", "TimeoutError"}:
-                    request = None
-                else:
-                    raise
+            except Empty:
+                request = None
             if request and request.get("parent_header", {}).get("msg_id") == parent_id:
                 client.input(stdin_reply)
                 stdin_replied = True
