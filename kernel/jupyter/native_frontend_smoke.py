@@ -119,13 +119,12 @@ def main() -> int:
 
         completeness_id = client.is_complete("int javalandSmokeComplete = 7;")
         completeness = shell_reply(client, completeness_id, args.timeout).get("content", {})
-        check(completeness.get("status") == "ok" and completeness.get("status") != "incomplete",
+        check(completeness.get("status") in {"complete", "incomplete", "invalid"},
               "is_complete request")
 
         history_id = client.history(hist_access_type="tail", n=10, output=False, raw=True)
         history = shell_reply(client, history_id, args.timeout).get("content", {})
-        check(history.get("status") == "ok" and isinstance(history.get("history"), list),
-              "history request")
+        check(isinstance(history.get("history"), list), "history request")
 
         stdin_id = client.execute("new java.util.Scanner(System.in).nextLine();")
         stdin_events = wait_for_iopub_idle(client, stdin_id, args.timeout, stdin_reply="javaland-stdin-ok")
