@@ -106,6 +106,9 @@ public final class JavaLandKernelMessageHandler implements JupyterAsyncMessageHa
     @Override
     public List<JupyterOutboundMessage> handle(JupyterInboundMessage inbound) throws Exception {
         Objects.requireNonNull(inbound, "inbound must not be null");
+        if (closed.get()) {
+            return List.of();
+        }
         if (inbound.channel() == JupyterZmqChannel.STDIN) {
             if (!"input_reply".equals(inbound.message().header().messageType()) || stdin == null) {
                 return List.of();
