@@ -111,6 +111,29 @@ class JavaLandKernelMessageHandlerTest {
     }
 
     @Test
+    void inspectRequestReturnsJshellDocumentationWithoutExecutingCode() throws Exception {
+        try (var handler = new JavaLandKernelMessageHandler(new JavaLandKernel())) {
+            var found = handler.handle(inbound("inspect_request", Map.of(
+                    "code", "String.substring", "cursor_pos", "String.substring".length(),
+                    "detail_level", 0))).getFirst();
+
+            assertEquals("inspect_reply", found.message().header().messageType());
+            assertEquals("ok", found.message().content().get("status"));
+            assertEquals(true, found.message().content().get("found"));
+            @SuppressWarnings("unchecked")
+            Map<String, Object> data = (Map<String, Object>) found.message().content().get("data");
+            assertTrue(((String) data.get("text/plain")).contains("substring"));
+
+            var missing = handler.handle(inbound("inspect_request", Map.of(
+                    "code", "NoSuchJavaLandSymbol", "cursor_pos", "NoSuchJavaLandSymbol".length(),
+                    "detail_level", 1))).getFirst();
+            assertEquals("inspect_reply", missing.message().header().messageType());
+            assertEquals(false, missing.message().content().get("found"));
+            assertEquals(Map.of(), missing.message().content().get("data"));
+        }
+    }
+
+    @Test
     void controlInterruptIsDelegatedToTheKernel() throws Exception {
         try (var handler = new JavaLandKernelMessageHandler(new JavaLandKernel())) {
             var response = handler.handle(inbound(JupyterZmqChannel.CONTROL,

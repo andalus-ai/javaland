@@ -124,6 +124,32 @@ public final class JavaExecutionSession implements AutoCloseable {
         return new CompletionResult(anchor[0], matches);
     }
 
+    /**
+     * Looks up signatures and, when requested, Javadoc for the symbol at the cursor.
+     * This is a source-analysis operation; it never evaluates the supplied code.
+     */
+    public synchronized List<InspectionEntry> inspect(
+            String source, int cursor, boolean includeJavadoc) {
+        ensureOpen();
+        Objects.requireNonNull(source, "source must not be null");
+        if (cursor < 0 || cursor > source.length()) {
+            throw new IllegalArgumentException("cursor must be between 0 and source length");
+        }
+        return shell.sourceCodeAnalysis()
+                .documentation(source, cursor, includeJavadoc)
+                .stream()
+                .map(documentation -> new InspectionEntry(
+                        documentation.signature(), documentation.javadoc()))
+                .toList();
+    }
+
+    /** One JShell documentation candidate, including optional Javadoc. */
+    public record InspectionEntry(String signature, String javadoc) {
+        public InspectionEntry {
+            signature = Objects.requireNonNull(signature, "signature must not be null");
+        }
+    }
+
     /** Result of a context-aware source completion query. */
     public record CompletionResult(int cursorStart, List<String> matches) {
         public CompletionResult {
