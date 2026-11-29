@@ -35,7 +35,29 @@ val fatJar by tasks.registering(Jar::class) {
     dependsOn(configurations.runtimeClasspath)
     from({ configurations.runtimeClasspath.get().filter { it.name.endsWith(".jar") }.map { zipTree(it) } })
 }
-tasks.assemble { dependsOn(fatJar) }
+
+val nativeFatJar by tasks.registering(Jar::class) {
+    group = "build"
+    description = "Assemble a standalone jar using JavaLand's native Jupyter protocol launcher."
+    archiveBaseName.set("javaland-kernel")
+    archiveClassifier.set("native")
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    manifest {
+        attributes(
+            "Main-Class" to "tech.kayys.javaland.kernel.jupyter.NativeJupyterKernelLauncher",
+            "Automatic-Module-Name" to "tech.kayys.javaland.jupyter.kernel"
+        )
+    }
+    from(sourceSets.main.get().output)
+    dependsOn(configurations.runtimeClasspath)
+    from({
+        configurations.runtimeClasspath.get()
+            .filter { it.name.endsWith(".jar") }
+            .map { zipTree(it) }
+    })
+}
+
+tasks.assemble { dependsOn(fatJar, nativeFatJar) }
 publishing {
     publications { create<MavenPublication>("mavenJava") { from(components["java"]) } }
     repositories { mavenLocal() }
