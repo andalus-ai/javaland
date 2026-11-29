@@ -50,7 +50,7 @@ def resolve_kernel_jar(base_dir: Path, explicit: str | None) -> Path:
     )
     build_libs = base_dir / "build" / "libs"
     if build_libs.exists():
-        candidates.extend(sorted(build_libs.glob("*kernel*.jar")))
+        candidates.extend(path for path in sorted(build_libs.glob("*kernel*.jar")) if path.name != NATIVE_JAR_NAME)
 
     existing = [candidate.resolve() for candidate in candidates if candidate.exists() and candidate.is_file()]
     if existing:
