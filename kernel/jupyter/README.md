@@ -59,13 +59,18 @@ parser, JeroMQ transport, protocol coordinator, and notebook message handler.
 It is intentionally separate from the installed kernelspec while protocol
 parity and end-to-end interoperability are being completed.
 
-After building the standalone kernel jar, it can be started explicitly with:
+Build the dedicated native-launcher artifact with Gradle:
 
 ```bash
-java -cp build/libs/javaland-kernel.jar \
-  tech.kayys.javaland.kernel.jupyter.NativeJupyterKernelLauncher \
+./gradlew :kernel:jupyter:nativeFatJar
+java -jar kernel/jupyter/build/libs/javaland-kernel-native.jar \
   /path/to/jupyter-connection.json
 ```
+
+The regular `javaland-kernel.jar` remains the compatibility artifact used by
+the installed kernelspec. The native launcher is packaged separately as
+`javaland-kernel-native.jar`, so its entry point cannot accidentally replace
+the compatibility launcher.
 
 The launcher binds the five endpoints from the supplied Jupyter connection
 file and installs a JVM shutdown hook that closes the coordinator, message
