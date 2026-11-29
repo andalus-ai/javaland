@@ -160,12 +160,19 @@ public final class JupyterKernelCoordinator implements AutoCloseable {
         if (closed.get()) {
             return;
         }
+        boolean shutdownReplySent = false;
         for (JupyterOutboundMessage response : responses) {
             if (closed.get()) {
                 return;
             }
             transport.send(response.channel(), new JupyterWireMessage(
                     response.identities(), codec.encode(response.message(), config)));
+            shutdownReplySent |= "shutdown_reply".equals(
+                    response.message().header().messageType());
+        }
+        // Send the protocol reply before releasing the handler and transport resources.
+        if (shutdownReplySent) {
+            close();
         }
     }
 
