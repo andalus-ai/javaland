@@ -43,6 +43,9 @@ public final class JavaLandKernelMessageHandler implements JupyterAsyncMessageHa
     private final ConcurrentLinkedQueue<JupyterOutboundMessage> asyncMessages = new ConcurrentLinkedQueue<>();
     private final NotebookDisplayPublisher displayPublisher = new NotebookDisplayPublisher();
     private final AtomicReference<JupyterInboundMessage> activeExecution = new AtomicReference<>();
+    private final java.util.concurrent.atomic.AtomicBoolean closed =
+            new java.util.concurrent.atomic.AtomicBoolean();
+    private volatile boolean restartOnShutdown;
     private int executionCount;
 
     public JavaLandKernelMessageHandler() {
@@ -117,15 +120,27 @@ public final class JavaLandKernelMessageHandler implements JupyterAsyncMessageHa
             return List.of();
         }
         if (inbound.channel() == JupyterZmqChannel.CONTROL) {
-            if (!"interrupt_request".equals(inbound.message().header().messageType())) {
-                return List.of();
-            }
-            if (stdin != null) {
-                stdin.cancelPending();
-            }
-            kernel.interrupt();
-            return List.of(outbound(inbound, JupyterZmqChannel.CONTROL, inbound.identities(),
-                    "interrupt_reply", Map.of()));
+            return switch (inbound.message().header().messageType()) {
+                case "interrupt_request" -> {
+                    if (stdin != null) {
+                        stdin.cancelPending();
+                    }
+                    kernel.interrupt();
+                    yield List.of(outbound(inbound, JupyterZmqChannel.CONTROL, inbound.identities(),
+                            "interrupt_reply", Map.of()));
+                }
+                case "shutdown_request" -> {
+                    restartOnShutdown = booleanValue(
+                            inbound.message().content().get("restart"), false);
+                    if (stdin != null) {
+                        stdin.cancelPending();
+                    }
+                    kernel.interrupt();
+                    yield List.of(outbound(inbound, JupyterZmqChannel.CONTROL, inbound.identities(),
+                            "shutdown_reply", Map.of("restart", restartOnShutdown)));
+                }
+                default -> List.of();
+            };
         }
         if (inbound.channel() != JupyterZmqChannel.SHELL) {
             return List.of();
@@ -362,9 +377,11 @@ public final class JavaLandKernelMessageHandler implements JupyterAsyncMessageHa
 
     @Override
     public void close() {
-        if (stdin != null) {
-            stdin.close();
+        if (closed.compareAndSet(false, true)) {
+            if (stdin != null) {
+                stdin.close();
+            }
+            kernel.onShutdown(restartOnShutdown);
         }
-        kernel.onShutdown(false);
     }
 }
