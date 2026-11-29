@@ -13,6 +13,7 @@ dependencies {
     implementation("org.dflib.jjava:jjava:1.0-a4")
     runtimeOnly("tech.kayys.aljabr:aljabr-tensor:0.1.0-SNAPSHOT")
     testImplementation("org.junit.jupiter:junit-jupiter")
+    testImplementation("org.zeromq:jeromq:0.6.0")
     testImplementation("tech.kayys.aljabr:aljabr-tensor:0.1.0-SNAPSHOT")
     testImplementation("tech.kayys.aljabr:aljabr-core:0.1.0-SNAPSHOT")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
