@@ -143,7 +143,8 @@ def main() -> int:
 
     if not installed_jar.exists():
         print("❌ installed jar path does not exist")
-        print("   hint: reinstall with `python3 install.py --user`.")
+        installer = "install_native.py" if args.native else "install.py"
+        print(f"   hint: reinstall with `python3 {installer} --user`.")
         return 1
 
     print(f"  installed jar mtime:  {format_timestamp(installed_jar)}")
