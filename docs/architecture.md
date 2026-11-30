@@ -127,6 +127,32 @@ The stdin stream is bounded and blocks until the frontend replies. Cancellation 
 
 Aljabr owns tensors, models, and compute; AQLI owns inference and serving; Tafkir owns training and adaptation. JavaLand may provide notebook adapters but must not duplicate their domain implementations. A plain JavaLand kernel must remain useful without these libraries.
 
+## Optional extension architecture
+
+The kernel exposes a framework-neutral notebook display SPI. Integrations provide `NotebookDisplayProvider` implementations through Java `ServiceLoader`; the adapter converts their MIME bundles into the active Jupyter display contract. Extension JARs are loaded from `JAVALAND_EXTENSIONS` at kernel startup. The kernel itself does not depend on Aljabr, AQLI, or Tafkir artifacts.
+
+~~~mermaid
+sequenceDiagram
+  participant U as Notebook value
+  participant K as Kernel display adapter
+  participant R as Display provider registry
+  participant P as Optional provider JAR
+  participant B as Built-in renderer
+  U->>K: Display Java value
+  K->>R: Find matching provider
+  R->>P: supports(value)
+  alt provider supports value
+    P-->>R: MIME bundle
+    R-->>K: Extension display
+  else no provider claims value
+    R-->>K: No match
+    K->>B: Render built-in value
+    B-->>K: DisplayData or plain fallback
+  end
+~~~
+
+Providers are discovered once per kernel process, ordered by descending priority then stable ID, and execute with the kernel process permissions. Restart the kernel after changing extension JARs. See [extension development](extensions.md).
+
 ## Current status
 
 | Area | Status |
