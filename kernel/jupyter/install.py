@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import platform
 import shutil
 import subprocess
@@ -139,7 +140,10 @@ def render_kernel_spec(template_path: Path, install_dir: Path, display_name: str
     config["display_name"] = display_name
     config["argv"] = [arg.replace("{install_dir}", str(install_dir)) for arg in config["argv"]]
     if java:
-        config["argv"][0] = str(Path(java).expanduser().resolve())
+        java_path = Path(java).expanduser().resolve()
+        if not java_path.is_file() or not os.access(java_path, os.X_OK):
+            raise FileNotFoundError(f"Java executable is not runnable: {java_path}")
+        config["argv"][0] = str(java_path)
     return config
 
 
