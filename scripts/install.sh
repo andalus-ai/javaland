@@ -235,7 +235,7 @@ say "Building the JavaLand compatibility kernel."
 (
   cd "$SOURCE_DIR"
   JAVA_HOME="$JDK_HOME" PATH="$JDK_HOME/bin:$PATH" \
-    "$GRADLE_BIN" --no-daemon --no-configuration-cache :kernel:jupyter:fatJar
+    "$GRADLE_BIN" --no-daemon :kernel:jupyter:fatJar
 )
 KERNEL_JAR="$SOURCE_DIR/kernel/jupyter/build/libs/javaland-kernel.jar"
 [[ -s "$KERNEL_JAR" ]] || fail "Build completed without producing $KERNEL_JAR."
