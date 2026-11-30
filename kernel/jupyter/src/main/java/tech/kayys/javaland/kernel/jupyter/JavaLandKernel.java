@@ -226,7 +226,7 @@ public class JavaLandKernel extends BaseKernel {
                     if (value == null) {
                         display = DisplayData.EMPTY;
                     } else {
-                        DisplayData rich = TensorDisplay.render(value, getRenderer());
+                        DisplayData rich = NotebookDisplaySupport.render(value, candidate -> TensorDisplay.render(candidate, getRenderer()));
                         display = rich != null ? rich : new DisplayData(value.toString());
                     }
                 }
@@ -368,7 +368,7 @@ public class JavaLandKernel extends BaseKernel {
         double elapsedMs = (System.nanoTime() - started) / 1_000_000.0;
         String timing = String.format(java.util.Locale.ROOT, "elapsedMs=%.3f", elapsedMs);
 
-        DisplayData rich = TensorDisplay.render(result, getRenderer());
+        DisplayData rich = NotebookDisplaySupport.render(result, candidate -> TensorDisplay.render(candidate, getRenderer()));
         return timedResultDisplay(timing, result, rich);
     }
 
@@ -394,7 +394,7 @@ public class JavaLandKernel extends BaseKernel {
         }
         double avgMs = totalMs / options.runs();
         String summary = String.format(Locale.ROOT, "runs=%d avgMs=%.3f minMs=%.3f maxMs=%.3f", options.runs(), avgMs, minMs, maxMs);
-        DisplayData rich = TensorDisplay.render(lastResult, getRenderer());
+        DisplayData rich = NotebookDisplaySupport.render(lastResult, candidate -> TensorDisplay.render(candidate, getRenderer()));
         return timedResultDisplay(summary, lastResult, rich);
     }
 
