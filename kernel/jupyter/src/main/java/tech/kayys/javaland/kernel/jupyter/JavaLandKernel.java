@@ -244,8 +244,25 @@ public class JavaLandKernel extends BaseKernel {
         return completer.complete(code, cursor);
     }
 
-    /** Inspects the symbol at the cursor without evaluating notebook source. */
-    public List<JavaExecutionSession.InspectionEntry> inspect(
+    /** Returns a notebook display for the symbol at the cursor without evaluating source. */
+    @Override
+    public DisplayData inspect(String code, int cursor, boolean includeJavadoc) {
+        List<JavaExecutionSession.InspectionEntry> entries = inspectEntries(code, cursor, includeJavadoc);
+        if (entries.isEmpty()) {
+            return null;
+        }
+        String text = entries.stream()
+                .map(entry -> entry.javadoc() == null || entry.javadoc().isBlank()
+                        ? entry.signature()
+                        : entry.signature() + System.lineSeparator() + entry.javadoc())
+                .distinct()
+                .collect(java.util.stream.Collectors.joining(
+                        System.lineSeparator() + System.lineSeparator()));
+        return new DisplayData(text);
+    }
+
+    /** Structured inspection entries for the JavaLand-owned Jupyter protocol adapter. */
+    public List<JavaExecutionSession.InspectionEntry> inspectEntries(
             String code, int cursor, boolean includeJavadoc) {
         return session.inspect(code, cursor, includeJavadoc);
     }
