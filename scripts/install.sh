@@ -128,7 +128,12 @@ detect_jdk25() {
     if [[ -n "$candidate" ]] && is_jdk25 "$candidate"; then printf '%s' "$candidate"; return; fi
   fi
   if command -v javac >/dev/null 2>&1; then
-    candidate="$(dirname "$(dirname "$(command -v javac)")")"
+    local javac_bin
+    javac_bin="$(command -v javac)"
+    if command -v readlink >/dev/null 2>&1; then
+      javac_bin="$(readlink -f "$javac_bin" 2>/dev/null || printf '%s' "$javac_bin")"
+    fi
+    candidate="$(dirname "$(dirname "$javac_bin")")"
     if is_jdk25 "$candidate"; then printf '%s' "$candidate"; return; fi
   fi
   return 1
