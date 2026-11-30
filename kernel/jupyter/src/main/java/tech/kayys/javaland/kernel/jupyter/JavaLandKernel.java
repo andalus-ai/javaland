@@ -349,16 +349,16 @@ public class JavaLandKernel extends BaseKernel {
 
     private void reinitializeSession() {
         this.session = JavaExecutionSession.create(inputStream, outputCapture.stdout(), outputCapture.stderr());
-        NotebookDisplaySupport.addExtensionClasspath(session::addToClasspath);
         try {
+            NotebookDisplaySupport.addExtensionClasspath(session::addToClasspath);
             session.eval(NotebookStartupScripts.defaultScript());
-        } catch (Exception failure) {
+            String bridgeId = displayBridge.sessionId();
+            session.shell().eval("var notebookDisplay = tech.kayys.javaland.kernel.jupyter.NotebookDisplayBridge.attach(\"" + bridgeId + "\");");
+            this.completer = new CompletionProvider(session.shell());
+        } catch (Exception | LinkageError | java.util.ServiceConfigurationError failure) {
             session.close();
-            throw new IllegalStateException("Unable to initialize JavaLand notebook helpers", failure);
+            throw new IllegalStateException("Unable to initialize JavaLand notebook session", failure);
         }
-        String bridgeId = displayBridge.sessionId();
-        session.shell().eval("var notebookDisplay = tech.kayys.javaland.kernel.jupyter.NotebookDisplayBridge.attach(\"" + bridgeId + "\");");
-        this.completer = new CompletionProvider(session.shell());
     }
 
     private DisplayData renderReset() {
