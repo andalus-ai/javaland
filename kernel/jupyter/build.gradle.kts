@@ -23,7 +23,7 @@ tasks.jar {
     manifest { attributes("Main-Class" to "tech.kayys.javaland.kernel.jupyter.KernelLauncher",
         "Automatic-Module-Name" to "tech.kayys.javaland.jupyter.kernel") }
 }
-val fatJar by tasks.registering(Jar::class) {
+val fatJar = tasks.register<Jar>("fatJar") {
     group = "build"
     description = "Assemble a runnable standalone Javaland Jupyter kernel jar."
     archiveBaseName.set("javaland-kernel"); archiveClassifier.set("")
@@ -31,11 +31,11 @@ val fatJar by tasks.registering(Jar::class) {
     manifest { attributes("Main-Class" to "tech.kayys.javaland.kernel.jupyter.KernelLauncher",
         "Automatic-Module-Name" to "tech.kayys.javaland.jupyter.kernel") }
     from(sourceSets.main.get().output)
-    dependsOn(configurations.runtimeClasspath)
+    dependsOn(configurations.runtimeClasspath.buildDependencies)
     from({ configurations.runtimeClasspath.get().filter { it.name.endsWith(".jar") }.map { zipTree(it) } })
 }
 
-val nativeFatJar by tasks.registering(Jar::class) {
+val nativeFatJar = tasks.register<Jar>("nativeFatJar") {
     group = "build"
     description = "Assemble a standalone jar using JavaLand's native Jupyter protocol launcher."
     archiveBaseName.set("javaland-kernel")
