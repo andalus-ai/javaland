@@ -67,3 +67,23 @@ publishing {
     publications { create<MavenPublication>("mavenJava") { from(components["java"]) } }
     repositories { mavenLocal() }
 }
+
+
+tasks.register("debugCompileJavaDependencies") {
+    doLast {
+        val compileTask = tasks.named<JavaCompile>("compileJava").get()
+        val visited = mutableSetOf<String>()
+        fun inspect(task: Task, depth: Int) {
+            val prefix = "  ".repeat(depth)
+            if (!visited.add(task.path)) {
+                println(prefix + task.path + " (already visited)")
+                return
+            }
+            task.taskDependencies.getDependencies(task).forEach { dependency ->
+                println(prefix + task.path + " -> " + dependency.path)
+                inspect(dependency, depth + 1)
+            }
+        }
+        inspect(compileTask, 0)
+    }
+}
