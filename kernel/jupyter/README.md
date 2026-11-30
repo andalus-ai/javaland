@@ -125,8 +125,7 @@ JAVALAND_JUPYTER_SEED_MODE=full ./rebuild_kernel.sh seed-home-m2
 JAVALAND_JUPYTER_SEED_M2=true JAVALAND_JUPYTER_SEED_MODE=full ./rebuild_kernel.sh maven
 ```
 
-The kernel now preloads a small default Javaland notebook import set, so a fresh
-session can use these symbols without a manual import cell:
+A fresh session preloads only framework-neutral JavaLand helpers. Optional ML libraries are not kernel prerequisites; add a framework JAR or Maven dependency explicitly when a notebook needs it.
 
 ```bash
 ./rebuild_kernel.sh maven-diagnose
@@ -150,17 +149,13 @@ If you built the jar somewhere else, override it explicitly:
 python3 install.py --user --jar /path/to/javaland-kernel.jar
 ```
 
-You can run the same override through the startup self-test:
+You can run the same override through the startup self-test with these framework-neutral helpers:
 
 - `javalandHelp()`
-- `javalandTensorDemo()`
-- `javalandPreviewTensorDemo()`
 - `javalandMetricsDemo()`
 - `javalandLossCurveDemo()`
 - `javalandImageDemo()`
 - `javalandAudioDemo()`
-- `javalandModelDemo()`
-- `javalandModelSummary()`
 
 To inspect what Jupyter will actually launch, use:
 
@@ -220,14 +215,10 @@ the way they do in a JShell session:
 
 ```java
 javalandHelp();
-javalandTensorDemo().shape()[0];
-javalandPreviewTensorDemo();
 javalandMetricsDemo();
 javalandLossCurveDemo();
 javalandImageDemo();
 javalandAudioDemo();
-javalandModelDemo().size();
-javalandModelSummary();
 ```
 
 A fresh session starts with standard Java utility, filesystem, time, and math imports. ML framework APIs are not loaded by default; add the libraries and imports required by a notebook explicitly.
@@ -394,16 +385,15 @@ Example:
 %envfile .env
 %env PATH
 %addjar /absolute/path/to/local-lib.jar
-%maven tech.kayys.javaland:javaland-ml-autograd:0.1.0-SNAPSHOT
 %deps
-%whichclass tech.kayys.javaland.ml.autograd.GradTensor
+%whichclass java.util.ArrayList
 %maven --explain definitely.missing:artifact:0.0.1
 %maven --allow-remote definitely.missing:artifact:0.0.1
 %maven --allow-remote --fetch definitely.missing:artifact:0.0.1
 ```
 
 `%reset` clears notebook variables, declarations, and dynamic dependency loads
-from `%addjar` / `%maven`, then reloads the default Javaland imports and helpers
+from `%addjar` / `%maven`, then reloads the standard Java imports and framework-neutral helpers
 into a fresh JShell session.
 
 `%cd <PATH>` changes the notebook working directory used by `%pwd` and `%ls`.
