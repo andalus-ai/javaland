@@ -4,10 +4,12 @@ JavaLand's generic kernel must remain independent of application and ML framewor
 
 ## Notebook display provider SPI
 
+The public contracts live in the dependency-light `kernel:api` module. Extension projects can depend on `tech.kayys.javaland:kernel-api` (or the matching Gradle project) without depending on Jupyter or JeroMQ.
+
 The first public extension point is:
 
-- `tech.kayys.javaland.kernel.jupyter.spi.NotebookDisplayProvider`
-- `tech.kayys.javaland.kernel.jupyter.spi.NotebookDisplay`
+- `tech.kayys.javaland.kernel.api.display.NotebookDisplayProvider`
+- `tech.kayys.javaland.kernel.api.display.NotebookDisplay`
 
 A provider claims values it understands and returns a MIME bundle. The SPI has no dependency on Aljabr, AQLI, Tafkir, or Jupyter's transport classes.
 
@@ -15,8 +17,8 @@ A provider claims values it understands and returns a MIME bundle. The SPI has n
 package example;
 
 import java.util.Map;
-import tech.kayys.javaland.kernel.jupyter.spi.NotebookDisplay;
-import tech.kayys.javaland.kernel.jupyter.spi.NotebookDisplayProvider;
+import tech.kayys.javaland.kernel.api.display.NotebookDisplay;
+import tech.kayys.javaland.kernel.api.display.NotebookDisplayProvider;
 
 public final class ExampleDisplayProvider implements NotebookDisplayProvider {
     @Override
@@ -56,7 +58,7 @@ public final class ExampleDisplayProvider implements NotebookDisplayProvider {
 Register the implementation in the provider JAR at:
 
 ```
-META-INF/services/tech.kayys.javaland.kernel.jupyter.spi.NotebookDisplayProvider
+META-INF/services/tech.kayys.javaland.kernel.api.display.NotebookDisplayProvider
 ```
 
 The file contains one implementation class name per line:
