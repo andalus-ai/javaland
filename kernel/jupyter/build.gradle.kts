@@ -13,9 +13,9 @@ dependencies {
     // Transitional launcher/dispatch bridge; migration is intentionally separate.
     implementation("org.dflib.jjava:jjava:1.0-a4")
     // ML framework libraries are optional runtime extensions, not kernel prerequisites.
-    testImplementation("org.junit.jupiter:junit-jupiter")
+    testImplementation("org.junit.jupiter:junit-jupiter:5.12.2")
     testImplementation("org.zeromq:jeromq:0.6.0")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.12.2")
 }
 tasks.test { useJUnitPlatform(); jvmArgs("--add-opens=jdk.jshell/jdk.jshell=ALL-UNNAMED") }
 tasks.jar {
