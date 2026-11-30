@@ -21,6 +21,7 @@ See [installation](../../docs/installation.md) for what it installs, platform su
 
 - [Architecture and sequence diagrams](../../docs/architecture.md)
 - [Extension SPI](../../docs/extensions.md)
+- [Framework-neutral kernel API](../api/README.md)
 - [Installation and frontend validation](../../docs/installation.md)
 - [Usage and notebook examples](../../docs/usage-and-examples.md)
 - [Execution runtime API](../../runtime/execution/README.md)
