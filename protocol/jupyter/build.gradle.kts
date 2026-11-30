@@ -3,7 +3,7 @@ plugins {
     `maven-publish`
 }
 
-group = "tech.kayys.javaland"
+group = "tech.kayys.javaland.protocol"
 version = rootProject.version
 
 java {
