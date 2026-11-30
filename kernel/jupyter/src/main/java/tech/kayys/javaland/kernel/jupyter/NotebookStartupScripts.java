@@ -85,7 +85,7 @@ public final class NotebookStartupScripts {
             "        pcm[i * 2 + 1] = (byte) ((value >>> 8) & 0xff);",
             "    }",
             "    return NotebookAudioClip.ofWav(\"Demo Tone\", sampleRate, 1, javalandWrapWav(pcm, sampleRate, 1, 16));",
-            "}")
+            "}");
 
     private NotebookStartupScripts() {
     }
