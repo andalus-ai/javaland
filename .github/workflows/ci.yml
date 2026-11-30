@@ -24,6 +24,11 @@ jobs:
         run: |
           bash -n scripts/install.sh
           python3 -m py_compile kernel/jupyter/install.py
-      - name: Test and build kernel modules
-        run: |
-          gradle --no-daemon :kernel:api:test :kernel:jupyter:test :kernel:jupyter:fatJar
+      - name: Test kernel API
+        run: gradle --no-daemon :kernel:api:test
+      - name: Compile Jupyter kernel
+        run: gradle --no-daemon :kernel:jupyter:compileJava --stacktrace --info
+      - name: Test Jupyter kernel
+        run: gradle --no-daemon :kernel:jupyter:test
+      - name: Build compatibility kernel JAR
+        run: gradle --no-daemon :kernel:jupyter:fatJar
