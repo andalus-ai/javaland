@@ -7,6 +7,7 @@ java { toolchain { languageVersion.set(JavaLanguageVersion.of(25)) } }
 repositories { mavenCentral(); mavenLocal() }
 dependencies {
     implementation(project(":runtime:execution"))
+    implementation(project(":kernel:api"))
     implementation(project(":protocol:jupyter"))
     implementation(project(":transport:jupyter-zmq"))
     // Transitional launcher/dispatch bridge; migration is intentionally separate.
