@@ -33,7 +33,7 @@ See [installation](../../docs/installation.md) for what it installs, platform su
 Build and run the standalone native artifact:
 
 ~~~bash
-./gradlew :kernel:jupyter:nativeFatJar
+gradle :kernel:jupyter:nativeFatJar
 java -jar kernel/jupyter/build/libs/javaland-kernel-native.jar /path/to/jupyter-connection.json
 ~~~
 
