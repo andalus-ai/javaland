@@ -243,7 +243,10 @@ KERNEL_JAR="$SOURCE_DIR/kernel/jupyter/build/libs/javaland-kernel.jar"
 say "Installing the JavaLand Jupyter kernelspec."
 PATH="$(dirname "$JUPYTER_BIN"):$JDK_HOME/bin:$PATH" \
   "$PYTHON_BIN" "$SOURCE_DIR/kernel/jupyter/install.py" --user --jar "$KERNEL_JAR" --java "$JAVA_BIN"
-"$JUPYTER_BIN" kernelspec list
+KERNELSPECS="$("$JUPYTER_BIN" kernelspec list)"
+printf '%s\n' "$KERNELSPECS"
+printf '%s\n' "$KERNELSPECS" | awk '$1 == "javaland" { found=1 } END { exit !found }' \
+  || fail "The javaland kernelspec was not found after installation."
 
 cat > "$JAVALAND_HOME/env.sh" <<EOF
 # Source this file to use the JavaLand-managed tools in the current shell.
