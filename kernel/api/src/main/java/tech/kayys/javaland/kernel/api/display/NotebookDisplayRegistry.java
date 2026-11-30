@@ -18,9 +18,11 @@ public final class NotebookDisplayRegistry {
     public static final String EXTENSIONS_ENV = "JAVALAND_EXTENSIONS";
 
     private final List<NotebookDisplayProvider> providers;
+    private final List<Path> extensionPaths;
 
-    private NotebookDisplayRegistry(List<NotebookDisplayProvider> providers) {
+    private NotebookDisplayRegistry(List<NotebookDisplayProvider> providers, List<Path> extensionPaths) {
         this.providers = List.copyOf(providers);
+        this.extensionPaths = List.copyOf(extensionPaths);
     }
 
     public static NotebookDisplayRegistry loadDefault() {
@@ -31,10 +33,11 @@ public final class NotebookDisplayRegistry {
 
         String configured = System.getenv(EXTENSIONS_ENV);
         if (configured == null || configured.isBlank()) {
-            return load(parent);
+            return load(parent, List.of());
         }
 
         List<URL> urls = new ArrayList<>();
+        List<Path> paths = new ArrayList<>();
         for (String entry : configured.split(java.util.regex.Pattern.quote(
                 java.io.File.pathSeparator))) {
             if (entry.isBlank()) {
@@ -44,6 +47,7 @@ public final class NotebookDisplayRegistry {
             if (!Files.exists(path)) {
                 throw new IllegalStateException("JavaLand extension path does not exist: " + path);
             }
+            paths.add(path);
             try {
                 urls.add(path.toUri().toURL());
             } catch (IOException exception) {
@@ -53,10 +57,14 @@ public final class NotebookDisplayRegistry {
 
         URLClassLoader extensionLoader = new URLClassLoader(urls.toArray(URL[]::new), parent);
         Thread.currentThread().setContextClassLoader(extensionLoader);
-        return load(extensionLoader);
+        return load(extensionLoader, paths);
     }
 
     public static NotebookDisplayRegistry load(ClassLoader classLoader) {
+        return load(classLoader, List.of());
+    }
+
+    private static NotebookDisplayRegistry load(ClassLoader classLoader, List<Path> extensionPaths) {
         Objects.requireNonNull(classLoader, "classLoader must not be null");
         List<NotebookDisplayProvider> discovered = new ArrayList<>(ServiceLoader
                 .load(NotebookDisplayProvider.class, classLoader)
@@ -75,7 +83,7 @@ public final class NotebookDisplayRegistry {
         }
         discovered.sort(Comparator.comparingInt(NotebookDisplayProvider::priority).reversed()
                 .thenComparing(NotebookDisplayProvider::id));
-        return new NotebookDisplayRegistry(discovered);
+        return new NotebookDisplayRegistry(discovered, extensionPaths);
     }
 
     /** Returns the first matching provider result, or {@code null} when none match. */
@@ -94,5 +102,10 @@ public final class NotebookDisplayRegistry {
 
     public List<String> providerIds() {
         return providers.stream().map(NotebookDisplayProvider::id).toList();
+    }
+
+    /** Paths made available to the notebook JShell session at startup. */
+    public List<Path> extensionPaths() {
+        return extensionPaths;
     }
 }
