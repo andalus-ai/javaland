@@ -4,9 +4,20 @@ JavaLand is a Java-first interactive development environment for Jupyter, JShell
 
 **Current status:** the existing javaland kernelspec is the compatibility path. A separate javaland-native kernelspec exercises the JavaLand-owned protocol, JeroMQ transport, coordinator, and message handler. The native path remains experimental until real frontend validation passes on supported environments.
 
+## One-command install
+
+On macOS or Linux, install the compatibility kernel and its prerequisites with:
+
+~~~bash
+curl -fsSL https://raw.githubusercontent.com/andalus-ai/javaland/main/scripts/install.sh | bash
+~~~
+
+The installer reuses JDK 25 and JupyterLab when available; otherwise it installs a user-local Temurin JDK and/or an isolated JupyterLab environment. Gradle is downloaded into the JavaLand user directory and its checksum is verified. See [installation](docs/installation.md) for platform requirements and options.
+
 ## Start here
 
 - [Architecture](docs/architecture.md) — module boundaries, architecture and sequence diagrams, compatibility/native paths.
+- [Extensions](docs/extensions.md) — ServiceLoader display providers and optional framework integration.
 - [Installation](docs/installation.md) — build artifacts, install both kernels, verify, troubleshoot, and run frontend smoke tests.
 - [Usage and examples](docs/usage-and-examples.md) — persistent Java cells, output, stdin, display, magics, dependencies.
 - [Jupyter kernel guide](kernel/jupyter/README.md) — implementation details and migration notes.
