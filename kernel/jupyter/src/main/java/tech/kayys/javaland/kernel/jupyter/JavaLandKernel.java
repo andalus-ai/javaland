@@ -349,6 +349,12 @@ public class JavaLandKernel extends BaseKernel {
 
     private void reinitializeSession() {
         this.session = JavaExecutionSession.create(inputStream, outputCapture.stdout(), outputCapture.stderr());
+        try {
+            session.eval(NotebookStartupScripts.defaultScript());
+        } catch (Exception failure) {
+            session.close();
+            throw new IllegalStateException("Unable to initialize JavaLand notebook helpers", failure);
+        }
         String bridgeId = displayBridge.sessionId();
         session.shell().eval("var notebookDisplay = tech.kayys.javaland.kernel.jupyter.NotebookDisplayBridge.attach(\"" + bridgeId + "\");");
         this.completer = new CompletionProvider(session.shell());
