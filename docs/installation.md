@@ -64,8 +64,8 @@ Notebook code executes as the local kernel process user. This is not a security 
 From repository root:
 
 ~~~bash
-./gradlew :kernel:jupyter:fatJar
-./gradlew :kernel:jupyter:nativeFatJar
+gradle :kernel:jupyter:fatJar
+gradle :kernel:jupyter:nativeFatJar
 ~~~
 
 | Artifact | Entry point | Use |
