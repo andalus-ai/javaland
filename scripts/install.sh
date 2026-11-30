@@ -148,6 +148,7 @@ install_jdk25() {
 
 ensure_python
 PYTHON_BIN="$(command -v python3)"
+"$PYTHON_BIN" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 9) else 1)' || fail "Python 3.9 or newer is required."
 JDK_HOME="$(detect_jdk25 || install_jdk25)"
 JAVA_BIN="$JDK_HOME/bin/java"
 export JAVA_HOME="$JDK_HOME"
@@ -175,18 +176,17 @@ else
     fi
   fi
   "$VENV/bin/python" -m pip install --disable-pip-version-check --upgrade pip
-  "$VENV/bin/python" -m pip install --disable-pip-version-check jupyterlab
+  "$VENV/bin/python" -m pip install --disable-pip-version-check "jupyterlab>=4.4,<5"
   JUPYTER_BIN="$VENV/bin/jupyter"
 fi
 [[ -x "$JUPYTER_BIN" ]] || fail "Jupyter executable was not found after installation."
 "$JUPYTER_BIN" lab --version >/dev/null 2>&1 || fail "JupyterLab verification failed."
 
 # Download a clean source snapshot rather than mutating a user's git checkout.
-SOURCE_DIR="$JAVALAND_HOME/source"
+SOURCE_DIR="$TMP_DIR/source"
 ARCHIVE="$TMP_DIR/javaland-source.tar.gz"
 say "Downloading JavaLand source ($REF)."
 curl -fL --retry 3 "https://codeload.github.com/$REPOSITORY/tar.gz/refs/heads/$REF" -o "$ARCHIVE"
-rm -rf "$SOURCE_DIR"
 mkdir -p "$SOURCE_DIR"
 tar -xzf "$ARCHIVE" -C "$SOURCE_DIR" --strip-components=1
 [[ -f "$SOURCE_DIR/settings.gradle.kts" && -f "$SOURCE_DIR/kernel/jupyter/build.gradle.kts" ]] || fail "Downloaded source archive is incomplete."
@@ -250,6 +250,5 @@ echo "The kernel uses the absolute Java executable above, so it can start even"
 echo "when the JDK is not globally added to your shell PATH."
 
 if [[ "$LAUNCH" == "true" ]]; then
-  cd "$PWD"
   exec "$JUPYTER_BIN" lab
 fi
