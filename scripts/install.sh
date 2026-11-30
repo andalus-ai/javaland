@@ -191,7 +191,7 @@ else
     fi
   fi
   "$VENV/bin/python" -m pip install --disable-pip-version-check --upgrade pip
-  "$VENV/bin/python" -m pip install --disable-pip-version-check "jupyterlab>=4.4,<5"
+  "$VENV/bin/python" -m pip install --disable-pip-version-check jupyterlab
   JUPYTER_BIN="$VENV/bin/jupyter"
 fi
 [[ -x "$JUPYTER_BIN" ]] || fail "Jupyter executable was not found after installation."
