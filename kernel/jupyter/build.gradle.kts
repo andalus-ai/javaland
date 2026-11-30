@@ -11,7 +11,7 @@ dependencies {
     implementation(project(":transport:jupyter-zmq"))
     // Transitional launcher/dispatch bridge; migration is intentionally separate.
     implementation("org.dflib.jjava:jjava:1.0-a4")
-    runtimeOnly("tech.kayys.aljabr:aljabr-tensor:0.1.0-SNAPSHOT")
+    // ML framework libraries are optional runtime extensions, not kernel prerequisites.
     testImplementation("org.junit.jupiter:junit-jupiter")
     testImplementation("org.zeromq:jeromq:0.6.0")
     testImplementation("tech.kayys.aljabr:aljabr-tensor:0.1.0-SNAPSHOT")
