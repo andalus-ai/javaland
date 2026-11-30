@@ -29,14 +29,14 @@ The installer sets up the **compatibility** `javaland` kernelspec only. It:
 4. Downloads a clean JavaLand source snapshot, builds the standalone kernel JAR, and installs the user kernelspec.
 5. Writes `~/.javaland/env.sh` for adding the managed JDK and JupyterLab to the current shell PATH.
 
-The installer does not use `sudo` for JDK, Gradle, JupyterLab, or kernel installation. Python 3.10 or newer is required. If it is missing, the installer may use the detected system package manager (and request administrator approval) to install Python; on macOS without Python 3 it requires Homebrew. Supported targets are macOS and Linux on x64 and ARM64. The Python requirement is 3.10 or newer. Existing system JDKs and Python/Jupyter environments are not overwritten. If JupyterLab is not available, the isolated JavaLand virtual environment is used for both JupyterLab and kernelspec installation.
+The installer does not use `sudo` for JDK, Gradle, JupyterLab, or kernel installation. Python 3.10 or newer is required. If it is missing, the installer may use the detected system package manager (and request administrator approval) to install Python; on macOS without Python 3 it requires Homebrew. Supported targets are macOS and Linux on x64 and ARM64. Existing system JDKs and Python/Jupyter environments are not overwritten. If JupyterLab is not available, the isolated JavaLand virtual environment is used for both JupyterLab and kernelspec installation.
 
 Useful options and overrides:
 
 ~~~bash
 curl -fsSL https://raw.githubusercontent.com/andalus-ai/javaland/main/scripts/install.sh | bash -s -- --help
-JAVALAND_HOME="$HOME/tools/javaland" bash scripts/install.sh
-JAVALAND_REF=main bash scripts/install.sh
+curl -fsSL https://raw.githubusercontent.com/andalus-ai/javaland/main/scripts/install.sh | JAVALAND_HOME="$HOME/tools/javaland" bash
+curl -fsSL https://raw.githubusercontent.com/andalus-ai/javaland/main/scripts/install.sh | JAVALAND_REF=main bash
 ~~~
 
 After installation:
@@ -52,8 +52,8 @@ The kernelspec records the absolute Java executable path, so the kernel can star
 ## Prerequisites
 
 - JDK 25 (current repository baseline).
-- Gradle compatible with the repository build.
-- Python 3 for installer scripts.
+- Gradle 9.4 for manual builds (the one-command installer downloads it automatically).
+- Python 3.10 or newer for installer scripts.
 - Jupyter Notebook or JupyterLab.
 - Optional jupyter_client dependency only for native frontend smoke testing.
 
