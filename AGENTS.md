@@ -22,6 +22,13 @@ JavaLand owns the reusable Java interactive development environment: Jupyter pro
 ## Package and integration boundary
 Use JavaLand-owned package names and public entry points. The generic kernel startup path must not preload any ML framework. Keep framework-specific displays, helpers, and domain behavior behind optional integrations.
 
+## Extension contracts
+- Keep optional integrations behind small public SPIs and Java ServiceLoader; the generic kernel must not require ML framework artifacts at runtime.
+- Keep SPI contracts framework-neutral and transport-neutral. Adapters translate extension results into Jupyter-specific objects.
+- Discover extensions deterministically, validate provider identity, document classloader/process lifecycle, and test provider ordering and fallback behavior.
+- Do not create a general plugin framework or custom command API until a real extension use case justifies its lifecycle and variation points.
+- Keep the one-command installer user-local by default. Reuse existing compatible tools, verify downloaded build distributions, avoid replacing system JDKs, and document any package-manager elevation.
+
 ## Verification
 - Add focused tests for protocol, execution, session lifecycle, completion, interruption, dependency handling, and MIME output.
 - Test Jupyter startup and kernel handshake in a real local environment when possible.
