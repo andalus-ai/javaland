@@ -1,8 +1,8 @@
 package tech.kayys.javaland.kernel.jupyter;
 
 import org.dflib.jjava.jupyter.kernel.display.DisplayData;
-import tech.kayys.javaland.kernel.jupyter.spi.NotebookDisplay;
-import tech.kayys.javaland.kernel.jupyter.spi.NotebookDisplayRegistry;
+import tech.kayys.javaland.kernel.api.display.NotebookDisplay;
+import tech.kayys.javaland.kernel.api.display.NotebookDisplayRegistry;
 
 import java.util.Objects;
 import java.util.function.Function;
