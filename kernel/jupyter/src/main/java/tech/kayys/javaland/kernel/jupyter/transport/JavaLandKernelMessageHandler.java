@@ -258,7 +258,7 @@ public final class JavaLandKernelMessageHandler implements JupyterAsyncMessageHa
                         inbound, event.displayId(), event.data(), event.metadata()).message());
                 case UPDATE -> messages.add(displayPublisher.updateDisplay(
                         inbound, event.displayId(), event.data(), event.metadata()));
-                case CLEAR -> messages.add(displayPublisher.clearOutput(inbound, event.wait()));
+                case CLEAR -> messages.add(displayPublisher.clearOutput(inbound, event.waitForClear()));
             }
         }
     }
