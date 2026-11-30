@@ -24,6 +24,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--kernel-name", default="javaland")
     parser.add_argument("--display-name", default="JavaLand (Java 25)")
     parser.add_argument("--jar", help="Use a specific runnable kernel jar.")
+    parser.add_argument("--java", help="Use this Java executable in the installed kernelspec.")
     parser.add_argument(
         "--allow-stale-jar",
         action="store_true",
@@ -133,10 +134,12 @@ def resolve_install_base(args: argparse.Namespace) -> Path:
     return Path(result.stdout.strip()) / "kernels"
 
 
-def render_kernel_spec(template_path: Path, install_dir: Path, display_name: str) -> dict:
+def render_kernel_spec(template_path: Path, install_dir: Path, display_name: str, java: str | None = None) -> dict:
     config = json.loads(template_path.read_text())
     config["display_name"] = display_name
     config["argv"] = [arg.replace("{install_dir}", str(install_dir)) for arg in config["argv"]]
+    if java:
+        config["argv"][0] = str(Path(java).expanduser().resolve())
     return config
 
 
@@ -205,7 +208,7 @@ def main() -> int:
 
     install_dir = install_base / args.kernel_name
     kernel_template = base_dir / "src" / "main" / "resources" / "kernel.json"
-    kernel_spec = render_kernel_spec(kernel_template, install_dir, args.display_name)
+    kernel_spec = render_kernel_spec(kernel_template, install_dir, args.display_name, args.java)
 
     if args.dry_run:
         print("JavaLand Jupyter kernel dry run")
@@ -214,6 +217,7 @@ def main() -> int:
         print(f"  display name:   {args.display_name}")
         print(f"  kernel name:    {args.kernel_name}")
         print(f"  stale jar ok:   {args.allow_stale_jar}")
+        print(f"  java:           {kernel_spec['argv'][0]}")
         print("  argv:")
         for arg in kernel_spec["argv"]:
             print(f"    - {arg}")
