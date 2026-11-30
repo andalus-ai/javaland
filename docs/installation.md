@@ -29,7 +29,7 @@ The installer sets up the **compatibility** `javaland` kernelspec only. It:
 4. Downloads a clean JavaLand source snapshot, builds the standalone kernel JAR, and installs the user kernelspec.
 5. Writes `~/.javaland/env.sh` for adding the managed JDK and JupyterLab to the current shell PATH.
 
-The installer does not use `sudo` for JDK, Gradle, JupyterLab, or kernel installation. If Python 3 is missing, it may use the detected system package manager (and request administrator approval) to install Python; on macOS without Python 3 it requires Homebrew. Supported targets are macOS and Linux on x64 and ARM64. Existing system JDKs and Python/Jupyter environments are not overwritten. If JupyterLab is not available, the isolated JavaLand virtual environment is used for both JupyterLab and kernelspec installation.
+The installer does not use `sudo` for JDK, Gradle, JupyterLab, or kernel installation. Python 3.10 or newer is required. If it is missing, the installer may use the detected system package manager (and request administrator approval) to install Python; on macOS without Python 3 it requires Homebrew. Supported targets are macOS and Linux on x64 and ARM64. Existing system JDKs and Python/Jupyter environments are not overwritten. If JupyterLab is not available, the isolated JavaLand virtual environment is used for both JupyterLab and kernelspec installation.
 
 Useful options and overrides:
 
