@@ -1,0 +1,3 @@
+# Optional developer-only dependency for native Jupyter frontend validation.
+# Not used by the JavaLand runtime or packaged kernel.
+jupyter_client>=8.6,<9

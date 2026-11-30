@@ -667,3 +667,30 @@ Edit `kernel.json` (in the installed kernelspec directory) to tune memory:
 ## License
 
 Apache 2.0
+
+
+## Real Jupyter frontend smoke test
+
+The optional frontend harness uses the public Jupyter client API to launch an
+installed kernelspec and exercise it as a notebook frontend would. It is a
+test-only Python dependency and is not included in the Java runtime or kernel
+artifact.
+
+After building and installing the experimental native kernelspec:
+
+```bash
+python3 -m pip install -r requirements-native-smoke.txt
+python3 native_frontend_smoke.py
+```
+
+The default kernel name is `javaland-native`. Use
+`--kernel-name javaland` to test the compatibility kernel, or
+`--timeout-secs 60` on slower machines. The default checks cover startup,
+kernel info, Java cell execution, stdout/result IOPub messages, completion,
+inspection, input history, stdin request/reply, and Control-channel shutdown.
+Use `--skip-stdin` when running in a frontend environment that cannot service
+stdin requests. Add `--include-interrupt` to exercise Control-channel
+interruption as well.
+
+The harness requires an installed kernelspec and a locally built runnable JAR.
+It does not download dependencies or alter the installed kernelspec.
