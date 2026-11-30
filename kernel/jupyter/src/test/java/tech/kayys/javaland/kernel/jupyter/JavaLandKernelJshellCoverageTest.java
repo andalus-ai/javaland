@@ -93,7 +93,7 @@ class JavaLandKernelJshellCoverageTest {
     void evalSupportsTimeMagicForRichNotebookValues() throws Exception {
         kernel = new JavaLandKernel();
 
-        DisplayData result = kernel.eval("%time javaLandLossCurveDemo()");
+        DisplayData result = kernel.eval("%time javalandLossCurveDemo()");
 
         assertTrue(result.getData(MIMEType.TEXT_PLAIN).toString().contains("elapsedMs="));
         assertTrue(result.getData(MIMEType.TEXT_PLAIN).toString().contains("LineChart(title=Training Loss, points=5"));
@@ -119,7 +119,7 @@ class JavaLandKernelJshellCoverageTest {
     void evalSupportsTimeitMagicForRichNotebookValues() throws Exception {
         kernel = new JavaLandKernel();
 
-        DisplayData result = kernel.eval("%timeit -n 2 javaLandLossCurveDemo()");
+        DisplayData result = kernel.eval("%timeit -n 2 javalandLossCurveDemo()");
 
         assertTrue(result.getData(MIMEType.TEXT_PLAIN).toString().contains("runs=2"));
         assertTrue(result.getData(MIMEType.TEXT_PLAIN).toString().contains("LineChart(title=Training Loss, points=5"));
@@ -1924,7 +1924,7 @@ class JavaLandKernelJshellCoverageTest {
         assertEquals("java", info.getCodemirrorMode());
         assertTrue(kernel.getBanner().contains("JavaLand Kernel"));
         assertTrue(kernel.getBanner().contains("Framework classes are available when their libraries are added to the session"));
-        assertTrue(kernel.getBanner().contains("JavaLand notebook helpers"));
+        assertTrue(kernel.getBanner().contains("generic JShell and notebook helpers"));
         assertTrue(kernel.getBanner().contains("Magics: %magics, %help <magic>, %reset, %time <expr>, %timeit [-n N] <expr>, %classpath, %pwd, %cd <PATH>, %ls, %tree [PATH], %du [PATH], %cat <PATH>, %head [-n N] <PATH>, %tail [-n N] <PATH>, %grep <TEXT> [PATH], %findfile <TEXT> [PATH], %wc <PATH>, %diff <LEFT_PATH> <RIGHT_PATH>, %zipls <PATH>, %zipcat <ZIP_PATH> <ENTRY_PATH>, %tarls <PATH>, %tarcat <TAR_PATH> <ENTRY_PATH>, %extract [--dry-run] <ARCHIVE_PATH> <ENTRY_PATH> [OUT_PATH], %sha256 <PATH>, %json <PATH>, %csv [-n N] [--profile] <PATH>, %tsv [-n N] [--profile] <PATH>, %sample [--tsv] [-n N] [--seed S] <PATH>, %sort [--tsv] [-n N] [--desc] <PATH> <COLUMN>, %filter [--tsv] [-n N] <PATH> <COLUMN> <OP> [VALUE], %describe [--tsv] <PATH>, %schema [--tsv] <PATH>, %missing [--tsv] <PATH>, %valuecounts [--tsv] [--top N] <PATH> <COLUMN>, %groupby [--tsv] <PATH> <GROUP_COLUMN> [VALUE_COLUMN] [AGG], %corr [--tsv] [--heatmap] <PATH>, %scatter [--tsv] <PATH> <X_COLUMN> <Y_COLUMN>, %lineplot [--tsv] <PATH> <X_COLUMN> <Y_COLUMN>, %hist [--tsv] [--bins N] <PATH> <COLUMN>, %md <PATH>, %html <PATH>, %yaml <PATH>, %toml <PATH>, %xml <PATH>, %ini <PATH>, %properties <PATH>, %envfile <PATH>, %env <NAME>, %addjar <PATH>, %maven <G:A:V>, %deps, %whichclass <FQCN>"));
         assertEquals(1, helpLinks.size());
         assertEquals("JavaLand Docs", helpLinks.getFirst().getText());
