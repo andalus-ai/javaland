@@ -29,6 +29,7 @@ flowchart TB
 | Module | Owns | Must not own |
 | --- | --- | --- |
 | runtime:execution | JShell lifecycle, evaluation, classpath, compiler options, source completeness, interruption | Jupyter messages, ZeroMQ, model logic |
+| kernel:api | Framework-neutral extension contracts and MIME display values | Jupyter transport, framework implementations, session lifecycle |
 | protocol:jupyter | Connection config, message envelope/header, JSON codec, HMAC signing and verification | Socket lifecycle, JShell |
 | transport:jupyter-zmq | JeroMQ context/sockets, five channel endpoints, polling, multipart frames, routing identities, binary buffers | Dispatch policy, cell evaluation, MIME rendering |
 | kernel:jupyter | Request handlers, coordination, execution/result mapping, stdin, IOPub, display, magics, launchers | Tensor/ML/inference/training implementations |
