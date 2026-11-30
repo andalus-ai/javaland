@@ -31,7 +31,12 @@ val fatJar = tasks.register<Jar>("fatJar") {
     manifest { attributes("Main-Class" to "tech.kayys.javaland.kernel.jupyter.KernelLauncher",
         "Automatic-Module-Name" to "tech.kayys.javaland.jupyter.kernel") }
     from(sourceSets.main.get().output)
-    dependsOn(configurations.runtimeClasspath.get().buildDependencies)
+    dependsOn(
+        ":runtime:execution:jar",
+        ":kernel:api:jar",
+        ":protocol:jupyter:jar",
+        ":transport:jupyter-zmq:jar"
+    )
     from({ configurations.runtimeClasspath.get().filter { it.name.endsWith(".jar") }.map { zipTree(it) } })
 }
 
@@ -48,7 +53,12 @@ val nativeFatJar = tasks.register<Jar>("nativeFatJar") {
         )
     }
     from(sourceSets.main.get().output)
-    dependsOn(configurations.runtimeClasspath)
+    dependsOn(
+        ":runtime:execution:jar",
+        ":kernel:api:jar",
+        ":protocol:jupyter:jar",
+        ":transport:jupyter-zmq:jar"
+    )
     from({
         configurations.runtimeClasspath.get()
             .filter { it.name.endsWith(".jar") }
