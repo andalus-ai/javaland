@@ -6,6 +6,7 @@ import tech.kayys.javaland.kernel.api.display.NotebookDisplayRegistry;
 
 import java.util.Objects;
 import java.util.function.Function;
+import java.util.function.Consumer;
 
 /**
  * Adapts framework-neutral display extensions to the active Jupyter transport.
@@ -15,6 +16,12 @@ public final class NotebookDisplaySupport {
     private static final NotebookDisplayRegistry REGISTRY = NotebookDisplayRegistry.loadDefault();
 
     private NotebookDisplaySupport() {
+    }
+
+    /** Adds configured extension JARs/directories to the persistent JShell classpath. */
+    public static void addExtensionClasspath(Consumer<String> classpathAdder) {
+        Objects.requireNonNull(classpathAdder, "classpathAdder must not be null");
+        REGISTRY.extensionPaths().forEach(path -> classpathAdder.accept(path.toString()));
     }
 
     public static DisplayData render(Object value, Function<Object, DisplayData> builtInRenderer) {
