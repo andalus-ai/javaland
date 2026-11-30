@@ -5,7 +5,7 @@ package tech.kayys.javaland.kernel.api.display;
  * JavaLand notebooks without adding those frameworks to the kernel itself.
  *
  * <p>Register implementations with
- * {@code META-INF/services/tech.kayys.javaland.kernel.jupyter.spi.NotebookDisplayProvider}.
+ * {@code META-INF/services/tech.kayys.javaland.kernel.api.display.NotebookDisplayProvider}.
  * Provider methods should be deterministic, fast, and side-effect free. Providers
  * are discovered once when the kernel process starts.</p>
  */
