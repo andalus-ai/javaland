@@ -1,5 +1,7 @@
 package tech.kayys.javaland.jupyter;
 
+import tech.kayys.javaland.kernel.jupyter.NotebookStartupScripts;
+
 import static tech.kayys.javaland.jupyter.NotebookCharts.buildGroupBySvg;
 import static tech.kayys.javaland.jupyter.NotebookCharts.buildHistogramBins;
 import static tech.kayys.javaland.jupyter.NotebookCharts.buildMissingSvg;
@@ -231,9 +233,8 @@ public class JavalandKernel extends BaseKernel {
     @Override
     public String getBanner() {
         return "Javaland Kernel — Java " + Runtime.version()
-                + "\nJavaland ML libs on classpath"
-                + "\nPreloaded: GradTensor, Linear, ReLU, Sequential"
-                + "\nHelpers: javalandHelp(), javalandTensorDemo(), javalandPreviewTensorDemo(), javalandMetricsDemo(), javalandLossCurveDemo(), javalandImageDemo(), javalandAudioDemo(), javalandModelDemo(), javalandModelSummary()"
+                + "\nFramework libraries are optional and are not loaded by default"
+                + "\nHelpers: javalandHelp(), javalandMetricsDemo(), javalandLossCurveDemo(), javalandImageDemo(), javalandAudioDemo()"
                 + "\n" + NotebookMagicCatalog.bannerLine();
     }
 
