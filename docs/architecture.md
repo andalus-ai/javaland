@@ -16,6 +16,8 @@ flowchart TB
     Z["transport:jupyter-zmq"]
   end
   E["runtime:execution"]
+  KA["kernel:api — extension contracts"]
+  K --> KA
   K --> P
   K --> Z
   K --> E
