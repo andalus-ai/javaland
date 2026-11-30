@@ -58,13 +58,11 @@ public final class NotebookDisplayRegistry {
 
     public static NotebookDisplayRegistry load(ClassLoader classLoader) {
         Objects.requireNonNull(classLoader, "classLoader must not be null");
-        List<NotebookDisplayProvider> discovered = ServiceLoader
+        List<NotebookDisplayProvider> discovered = new ArrayList<>(ServiceLoader
                 .load(NotebookDisplayProvider.class, classLoader)
                 .stream()
                 .map(ServiceLoader.Provider::get)
-                .sorted(Comparator.comparingInt(NotebookDisplayProvider::priority).reversed()
-                        .thenComparing(NotebookDisplayProvider::id))
-                .toList();
+                .toList());
 
         Set<String> ids = new HashSet<>();
         for (NotebookDisplayProvider provider : discovered) {
@@ -75,6 +73,8 @@ public final class NotebookDisplayRegistry {
                 throw new IllegalStateException("Duplicate notebook display provider id: " + provider.id());
             }
         }
+        discovered.sort(Comparator.comparingInt(NotebookDisplayProvider::priority).reversed()
+                .thenComparing(NotebookDisplayProvider::id));
         return new NotebookDisplayRegistry(discovered);
     }
 
