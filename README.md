@@ -27,6 +27,7 @@ The installer reuses JDK 25 and JupyterLab when available; otherwise it installs
 ~~~mermaid
 flowchart TB
   NB[Notebook frontend] --> K[Kernel adapter]
+  K --> API[Framework-neutral kernel API]
   K --> E[Persistent JShell execution]
   K --> D[Display and MIME publishing]
   K --> C[Completion and inspection]
