@@ -349,6 +349,7 @@ public class JavaLandKernel extends BaseKernel {
 
     private void reinitializeSession() {
         this.session = JavaExecutionSession.create(inputStream, outputCapture.stdout(), outputCapture.stderr());
+        NotebookDisplaySupport.addExtensionClasspath(session::addToClasspath);
         try {
             session.eval(NotebookStartupScripts.defaultScript());
         } catch (Exception failure) {
