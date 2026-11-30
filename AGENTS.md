@@ -24,7 +24,7 @@ Use JavaLand-owned package names and public entry points. The generic kernel sta
 
 ## Extension contracts
 - Keep optional integrations behind small public SPIs and Java ServiceLoader; the generic kernel must not require ML framework artifacts at runtime.
-- Keep SPI contracts framework-neutral and transport-neutral. Adapters translate extension results into Jupyter-specific objects.
+- Keep SPI contracts framework-neutral and transport-neutral in `kernel:api`; integrations should not depend on `kernel:jupyter` merely to implement a provider. Adapters translate extension results into Jupyter-specific objects.
 - Discover extensions deterministically, validate provider identity, document classloader/process lifecycle, and test provider ordering and fallback behavior.
 - Do not create a general plugin framework or custom command API until a real extension use case justifies its lifecycle and variation points.
 - Keep the one-command installer user-local by default. Reuse existing compatible tools, verify downloaded build distributions, avoid replacing system JDKs, and document any package-manager elevation.
