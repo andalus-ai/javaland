@@ -73,9 +73,20 @@ run_as_root() {
   fi
 }
 
+select_python() {
+  local candidate
+  for candidate in python3.13 python3.12 python3.11 python3.10 python3; do
+    if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 10) else 1)' 2>/dev/null; then
+      command -v "$candidate"
+      return 0
+    fi
+  done
+  return 1
+}
+
 ensure_python() {
-  if command -v python3 >/dev/null 2>&1; then return; fi
-  say "Python 3 is missing; installing it with the available package manager."
+  if select_python >/dev/null 2>&1; then return; fi
+  say "Python 3.10 or newer is missing; installing it with the available package manager."
   if [[ "$OS" == "Darwin" ]]; then
     command -v brew >/dev/null 2>&1 || fail "Python 3 is missing. Install Homebrew (https://brew.sh), then rerun this installer."
     brew install python
@@ -89,7 +100,7 @@ ensure_python() {
   else
     fail "Python 3 is missing and no supported package manager (apt, dnf, pacman, Homebrew) was found."
   fi
-  command -v python3 >/dev/null 2>&1 || fail "Python 3 installation did not provide python3."
+  select_python >/dev/null || fail "Python 3.10 or newer is required; the package manager did not provide it."
 }
 
 java_major() {
@@ -147,8 +158,7 @@ install_jdk25() {
 }
 
 ensure_python
-PYTHON_BIN="$(command -v python3)"
-"$PYTHON_BIN" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 9) else 1)' || fail "Python 3.9 or newer is required."
+PYTHON_BIN="$(select_python)" || fail "Python 3.10 or newer is required."
 JDK_HOME="$(detect_jdk25 || install_jdk25)"
 JAVA_BIN="$JDK_HOME/bin/java"
 export JAVA_HOME="$JDK_HOME"
