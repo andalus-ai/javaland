@@ -258,7 +258,7 @@ public final class JavaLandKernelMessageHandler implements JupyterAsyncMessageHa
                         inbound, event.displayId(), event.data(), event.metadata()).message());
                 case UPDATE -> messages.add(displayPublisher.updateDisplay(
                         inbound, event.displayId(), event.data(), event.metadata()));
-                case CLEAR -> messages.add(displayPublisher.clearOutput(inbound, event.wait()));
+                case CLEAR -> messages.add(displayPublisher.clearOutput(inbound, event.waitForClear()));
             }
         }
     }
@@ -280,7 +280,7 @@ public final class JavaLandKernelMessageHandler implements JupyterAsyncMessageHa
         int boundedCursor = Math.max(0, Math.min(cursor, code.length()));
         int detailLevel = integerValue(request.get("detail_level"), 0);
         List<JavaExecutionSession.InspectionEntry> entries =
-                kernel.inspect(code, boundedCursor, detailLevel > 0);
+                kernel.inspectEntries(code, boundedCursor, detailLevel > 0);
         if (entries.isEmpty()) {
             return List.of(reply(inbound, "inspect_reply", Map.of(
                     "status", "ok", "found", false, "data", Map.of(), "metadata", Map.of())));

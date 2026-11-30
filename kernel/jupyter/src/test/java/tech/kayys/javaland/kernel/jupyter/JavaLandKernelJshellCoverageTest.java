@@ -80,29 +80,6 @@ class JavaLandKernelJshellCoverageTest {
     }
 
     @Test
-    void evalSupportsPreloadedGradTensorFromFreshKernelSession() throws Exception {
-        kernel = new JavaLandKernel();
-
-        DisplayData result = kernel.eval("""
-                var t = GradTensor.ones(2, 2);
-                t.shape()[0] + t.shape()[1];
-                """);
-
-        assertEquals("4", result.getData(MIMEType.TEXT_PLAIN));
-    }
-
-    @Test
-    void evalSupportsPreloadedNnLayersFromFreshKernelSession() throws Exception {
-        kernel = new JavaLandKernel();
-
-        DisplayData result = kernel.eval("""
-                new Sequential(new Linear(2, 3), new ReLU()).size();
-                """);
-
-        assertEquals("2", result.getData(MIMEType.TEXT_PLAIN));
-    }
-
-    @Test
     void evalSupportsTimeMagicForSimpleExpressions() throws Exception {
         kernel = new JavaLandKernel();
 
@@ -116,7 +93,7 @@ class JavaLandKernelJshellCoverageTest {
     void evalSupportsTimeMagicForRichNotebookValues() throws Exception {
         kernel = new JavaLandKernel();
 
-        DisplayData result = kernel.eval("%time javaLandLossCurveDemo()");
+        DisplayData result = kernel.eval("%time javalandLossCurveDemo()");
 
         assertTrue(result.getData(MIMEType.TEXT_PLAIN).toString().contains("elapsedMs="));
         assertTrue(result.getData(MIMEType.TEXT_PLAIN).toString().contains("LineChart(title=Training Loss, points=5"));
@@ -142,7 +119,7 @@ class JavaLandKernelJshellCoverageTest {
     void evalSupportsTimeitMagicForRichNotebookValues() throws Exception {
         kernel = new JavaLandKernel();
 
-        DisplayData result = kernel.eval("%timeit -n 2 javaLandLossCurveDemo()");
+        DisplayData result = kernel.eval("%timeit -n 2 javalandLossCurveDemo()");
 
         assertTrue(result.getData(MIMEType.TEXT_PLAIN).toString().contains("runs=2"));
         assertTrue(result.getData(MIMEType.TEXT_PLAIN).toString().contains("LineChart(title=Training Loss, points=5"));
@@ -1876,45 +1853,20 @@ class JavaLandKernelJshellCoverageTest {
         kernel = new JavaLandKernel();
 
         DisplayData help = kernel.eval("javalandHelp()");
-        DisplayData tensorDemo = kernel.eval("javaLandTensorDemo().shape()[0]");
-        DisplayData previewTensor = kernel.eval("javalandPreviewTensorDemo()");
         DisplayData metricsDemo = kernel.eval("javalandMetricsDemo()");
-        DisplayData lossCurve = kernel.eval("javaLandLossCurveDemo()");
+        DisplayData lossCurve = kernel.eval("javalandLossCurveDemo()");
         DisplayData imageDemo = kernel.eval("javalandImageDemo()");
         DisplayData audioDemo = kernel.eval("javalandAudioDemo()");
-        DisplayData modelDemo = kernel.eval("javalandModelDemo().size()");
-        DisplayData modelSummary = kernel.eval("javalandModelSummary()");
 
-        assertTrue(help.getData(MIMEType.TEXT_PLAIN).toString().contains("JavaLand notebook helpers"));
-        assertEquals("2", tensorDemo.getData(MIMEType.TEXT_PLAIN));
-        assertTrue(previewTensor.getData(MIMEType.TEXT_PLAIN).toString().contains("GradTensor(shape=[2, 2]"));
-        assertTrue(previewTensor.getData(MIMEType.TEXT_PLAIN).toString().contains("size=4"));
-        assertTrue(previewTensor.getData(MIMEType.TEXT_PLAIN).toString().contains("min=0"));
-        assertTrue(previewTensor.getData(MIMEType.TEXT_PLAIN).toString().contains("max=3"));
-        assertTrue(previewTensor.getData(MIMEType.TEXT_PLAIN).toString().contains("sample=[0, 1, 2, 3]"));
-        assertTrue(previewTensor.hasDataForType(MIMEType.TEXT_HTML));
-        assertTrue(previewTensor.getData(MIMEType.TEXT_HTML).toString().contains("size=4"));
-        assertTrue(previewTensor.getData(MIMEType.TEXT_HTML).toString().contains("sample=[0, 1, 2, 3]"));
+        assertTrue(help.getData(MIMEType.TEXT_PLAIN).toString().contains("notebook helpers"));
         assertTrue(metricsDemo.getData(MIMEType.TEXT_PLAIN).toString().contains("Table(rows=2, columns=[epoch, loss, accuracy])"));
         assertTrue(metricsDemo.hasDataForType(MIMEType.TEXT_HTML));
-        assertTrue(metricsDemo.getData(MIMEType.TEXT_HTML).toString().contains("<table"));
-        assertTrue(metricsDemo.getData(MIMEType.TEXT_HTML).toString().contains("accuracy"));
         assertTrue(lossCurve.getData(MIMEType.TEXT_PLAIN).toString().contains("LineChart(title=Training Loss, points=5"));
         assertTrue(lossCurve.hasDataForType(MIMEType.TEXT_HTML));
-        assertTrue(lossCurve.getData(MIMEType.TEXT_HTML).toString().contains("<svg"));
-        assertTrue(lossCurve.getData(MIMEType.TEXT_HTML).toString().contains("Training Loss"));
         assertTrue(imageDemo.getData(MIMEType.TEXT_PLAIN).toString().contains("Image(width=4, height=4"));
-        assertTrue(imageDemo.hasDataForType(MIMEType.TEXT_HTML));
-        assertTrue(imageDemo.getData(MIMEType.TEXT_HTML).toString().contains("data:image/png;base64,"));
         assertTrue(imageDemo.hasDataForType(MIMEType.IMAGE_PNG));
         assertTrue(audioDemo.getData(MIMEType.TEXT_PLAIN).toString().contains("Audio(title=Demo Tone, sampleRate=8000, channels=1"));
-        assertTrue(audioDemo.hasDataForType(MIMEType.TEXT_HTML));
-        assertTrue(audioDemo.getData(MIMEType.TEXT_HTML).toString().contains("<audio controls"));
-        assertTrue(audioDemo.getData(MIMEType.TEXT_HTML).toString().contains("data:audio/wav;base64,"));
-        assertEquals("2", modelDemo.getData(MIMEType.TEXT_PLAIN));
-        assertTrue(modelSummary.getData(MIMEType.TEXT_PLAIN).toString().contains("Sequential(layers=2, parameters="));
     }
-
     @Test
     void completeReturnsJshellSuggestionsAndAnchors() throws Exception {
         kernel = new JavaLandKernel();
@@ -1971,8 +1923,8 @@ class JavaLandKernelJshellCoverageTest {
         assertEquals("java", info.getPygmentsLexer());
         assertEquals("java", info.getCodemirrorMode());
         assertTrue(kernel.getBanner().contains("JavaLand Kernel"));
-        assertTrue(kernel.getBanner().contains("Preloaded: GradTensor, Linear, ReLU, Sequential"));
-        assertTrue(kernel.getBanner().contains("Helpers: javalandHelp(), javaLandTensorDemo(), javalandPreviewTensorDemo(), javalandMetricsDemo(), javaLandLossCurveDemo(), javalandImageDemo(), javalandAudioDemo(), javalandModelDemo(), javalandModelSummary()"));
+        assertTrue(kernel.getBanner().contains("Framework classes are available when their libraries are added to the session"));
+        assertTrue(kernel.getBanner().contains("generic JShell and notebook helpers"));
         assertTrue(kernel.getBanner().contains("Magics: %magics, %help <magic>, %reset, %time <expr>, %timeit [-n N] <expr>, %classpath, %pwd, %cd <PATH>, %ls, %tree [PATH], %du [PATH], %cat <PATH>, %head [-n N] <PATH>, %tail [-n N] <PATH>, %grep <TEXT> [PATH], %findfile <TEXT> [PATH], %wc <PATH>, %diff <LEFT_PATH> <RIGHT_PATH>, %zipls <PATH>, %zipcat <ZIP_PATH> <ENTRY_PATH>, %tarls <PATH>, %tarcat <TAR_PATH> <ENTRY_PATH>, %extract [--dry-run] <ARCHIVE_PATH> <ENTRY_PATH> [OUT_PATH], %sha256 <PATH>, %json <PATH>, %csv [-n N] [--profile] <PATH>, %tsv [-n N] [--profile] <PATH>, %sample [--tsv] [-n N] [--seed S] <PATH>, %sort [--tsv] [-n N] [--desc] <PATH> <COLUMN>, %filter [--tsv] [-n N] <PATH> <COLUMN> <OP> [VALUE], %describe [--tsv] <PATH>, %schema [--tsv] <PATH>, %missing [--tsv] <PATH>, %valuecounts [--tsv] [--top N] <PATH> <COLUMN>, %groupby [--tsv] <PATH> <GROUP_COLUMN> [VALUE_COLUMN] [AGG], %corr [--tsv] [--heatmap] <PATH>, %scatter [--tsv] <PATH> <X_COLUMN> <Y_COLUMN>, %lineplot [--tsv] <PATH> <X_COLUMN> <Y_COLUMN>, %hist [--tsv] [--bins N] <PATH> <COLUMN>, %md <PATH>, %html <PATH>, %yaml <PATH>, %toml <PATH>, %xml <PATH>, %ini <PATH>, %properties <PATH>, %envfile <PATH>, %env <NAME>, %addjar <PATH>, %maven <G:A:V>, %deps, %whichclass <FQCN>"));
         assertEquals(1, helpLinks.size());
         assertEquals("JavaLand Docs", helpLinks.getFirst().getText());

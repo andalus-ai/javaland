@@ -226,7 +226,7 @@ public class JavaLandKernel extends BaseKernel {
                     if (value == null) {
                         display = DisplayData.EMPTY;
                     } else {
-                        DisplayData rich = TensorDisplay.render(value, getRenderer());
+                        DisplayData rich = NotebookDisplaySupport.render(value, candidate -> TensorDisplay.render(candidate, getRenderer()));
                         display = rich != null ? rich : new DisplayData(value.toString());
                     }
                 }
@@ -244,8 +244,25 @@ public class JavaLandKernel extends BaseKernel {
         return completer.complete(code, cursor);
     }
 
-    /** Inspects the symbol at the cursor without evaluating notebook source. */
-    public List<JavaExecutionSession.InspectionEntry> inspect(
+    /** Returns a notebook display for the symbol at the cursor without evaluating source. */
+    @Override
+    public DisplayData inspect(String code, int cursor, boolean includeJavadoc) {
+        List<JavaExecutionSession.InspectionEntry> entries = inspectEntries(code, cursor, includeJavadoc);
+        if (entries.isEmpty()) {
+            return null;
+        }
+        String text = entries.stream()
+                .map(entry -> entry.javadoc() == null || entry.javadoc().isBlank()
+                        ? entry.signature()
+                        : entry.signature() + System.lineSeparator() + entry.javadoc())
+                .distinct()
+                .collect(java.util.stream.Collectors.joining(
+                        System.lineSeparator() + System.lineSeparator()));
+        return new DisplayData(text);
+    }
+
+    /** Structured inspection entries for the JavaLand-owned Jupyter protocol adapter. */
+    public List<JavaExecutionSession.InspectionEntry> inspectEntries(
             String code, int cursor, boolean includeJavadoc) {
         return session.inspect(code, cursor, includeJavadoc);
     }
@@ -349,9 +366,16 @@ public class JavaLandKernel extends BaseKernel {
 
     private void reinitializeSession() {
         this.session = JavaExecutionSession.create(inputStream, outputCapture.stdout(), outputCapture.stderr());
-        String bridgeId = displayBridge.sessionId();
-        session.shell().eval("var notebookDisplay = tech.kayys.javaland.kernel.jupyter.NotebookDisplayBridge.attach(\"" + bridgeId + "\");");
-        this.completer = new CompletionProvider(session.shell());
+        try {
+            NotebookDisplaySupport.addExtensionClasspath(session::addToClasspath);
+            session.eval(NotebookStartupScripts.defaultScript());
+            String bridgeId = displayBridge.sessionId();
+            session.shell().eval("var notebookDisplay = tech.kayys.javaland.kernel.jupyter.NotebookDisplayBridge.attach(\"" + bridgeId + "\");");
+            this.completer = new CompletionProvider(session.shell());
+        } catch (Exception | LinkageError | java.util.ServiceConfigurationError failure) {
+            session.close();
+            throw new IllegalStateException("Unable to initialize JavaLand notebook session", failure);
+        }
     }
 
     private DisplayData renderReset() {
@@ -368,7 +392,7 @@ public class JavaLandKernel extends BaseKernel {
         double elapsedMs = (System.nanoTime() - started) / 1_000_000.0;
         String timing = String.format(java.util.Locale.ROOT, "elapsedMs=%.3f", elapsedMs);
 
-        DisplayData rich = TensorDisplay.render(result, getRenderer());
+        DisplayData rich = NotebookDisplaySupport.render(result, candidate -> TensorDisplay.render(candidate, getRenderer()));
         return timedResultDisplay(timing, result, rich);
     }
 
@@ -394,7 +418,7 @@ public class JavaLandKernel extends BaseKernel {
         }
         double avgMs = totalMs / options.runs();
         String summary = String.format(Locale.ROOT, "runs=%d avgMs=%.3f minMs=%.3f maxMs=%.3f", options.runs(), avgMs, minMs, maxMs);
-        DisplayData rich = TensorDisplay.render(lastResult, getRenderer());
+        DisplayData rich = NotebookDisplaySupport.render(lastResult, candidate -> TensorDisplay.render(candidate, getRenderer()));
         return timedResultDisplay(summary, lastResult, rich);
     }
 
