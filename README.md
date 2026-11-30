@@ -38,6 +38,7 @@ flowchart TB
 | Gradle module | Responsibility |
 | --- | --- |
 | runtime:execution | Reusable persistent JDK JShell session API |
+| kernel:api | Framework-neutral public extension contracts |
 | protocol:jupyter | Connection configuration, message model, JSON codec, HMAC signatures |
 | transport:jupyter-zmq | JeroMQ sockets, channel polling, multipart framing, routing identities |
 | kernel:jupyter | Kernel adapters, coordination, notebook output, magics, launchers |
