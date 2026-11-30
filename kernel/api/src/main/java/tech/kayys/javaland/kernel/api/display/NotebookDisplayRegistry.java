@@ -47,6 +47,9 @@ public final class NotebookDisplayRegistry {
             if (!Files.exists(path)) {
                 throw new IllegalStateException("JavaLand extension path does not exist: " + path);
             }
+            if (paths.contains(path)) {
+                continue;
+            }
             paths.add(path);
             try {
                 urls.add(path.toUri().toURL());
