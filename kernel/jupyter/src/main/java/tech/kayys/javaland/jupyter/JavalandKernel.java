@@ -1,6 +1,7 @@
 package tech.kayys.javaland.jupyter;
 
 import tech.kayys.javaland.kernel.jupyter.NotebookStartupScripts;
+import tech.kayys.javaland.kernel.jupyter.NotebookDisplaySupport;
 
 import static tech.kayys.javaland.jupyter.NotebookCharts.buildGroupBySvg;
 import static tech.kayys.javaland.jupyter.NotebookCharts.buildHistogramBins;
