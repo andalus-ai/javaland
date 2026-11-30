@@ -33,16 +33,20 @@ public final class ExampleDisplayProvider implements NotebookDisplayProvider {
 
     @Override
     public boolean supports(Object value) {
-        return value instanceof ExampleValue;
+        return value != null && value.getClass().getName().equals("example.ExampleValue");
     }
 
     @Override
     public NotebookDisplay render(Object value) {
-        ExampleValue example = (ExampleValue) value;
-        return new NotebookDisplay(Map.of(
-            "text/plain", example.toString(),
-            "text/html", "<strong>" + escape(example.label()) + "</strong>"
-        ));
+        try {
+            String label = String.valueOf(value.getClass().getMethod("label").invoke(value));
+            return new NotebookDisplay(Map.of(
+                "text/plain", value.toString(),
+                "text/html", "<strong>" + escape(label) + "</strong>"
+            ));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalArgumentException("Unable to render ExampleValue", failure);
+        }
     }
 
     private static String escape(String value) {
@@ -76,7 +80,7 @@ export JAVALAND_EXTENSIONS="$HOME/.javaland/extensions/example-display.jar"
 jupyter lab
 ~~~
 
-The kernel discovers providers once during process startup using Java's `ServiceLoader`. Provider order is deterministic: higher `priority()` first, then provider ID. Provider IDs must be unique within the process.
+The kernel discovers providers once during process startup using Java's `ServiceLoader`. Configured JARs and directories are also added to the persistent JShell classpath, so notebook cells can use the extension's public types. Provider order is deterministic: higher `priority()` first, then provider ID. Provider IDs must be unique within the process.
 
 Providers should:
 - return a stable, nonblank ID;
