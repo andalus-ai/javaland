@@ -1,7 +1,6 @@
 package tech.kayys.javaland.kernel.jupyter;
 
 public final class NotebookStartupScripts {
-
     private static final String DEFAULT_STARTUP_SCRIPT = String.join("\n",
             "import java.awt.Color;",
             "import java.awt.image.BufferedImage;",
@@ -17,16 +16,12 @@ public final class NotebookStartupScripts {
             "",
             "String javalandHelp() {",
             "    return String.join(\"\\n\",",
-            "        \"Javaland notebook helpers:\",",
+            "        \"JavaLand notebook helpers:\",",
             "        \"  - javalandMetricsDemo()\",",
             "        \"  - javalandLossCurveDemo()\",",
             "        \"  - javalandImageDemo()\",",
-            "        \"  - javalandAudioDemo()\",",
+            "        \"  - javalandAudioDemo()\"",
             "    );",
-            "}",
-            "",
-            "}",
-            "",
             "}",
             "",
             "List<Map<String, Object>> javalandMetricsDemo() {",
@@ -70,7 +65,29 @@ public final class NotebookStartupScripts {
             "        pcm[i * 2 + 1] = (byte) ((value >>> 8) & 0xff);",
             "    }",
             "    return NotebookAudioClip.ofWav(\"Demo Tone\", sampleRate, 1, javalandWrapWav(pcm, sampleRate, 1, 16));",
+            "}",
+            "",
+            "byte[] javalandWrapWav(byte[] pcm, int sampleRate, int channels, int bitsPerSample) {",
+            "    int byteRate = sampleRate * channels * bitsPerSample / 8;",
+            "    int blockAlign = channels * bitsPerSample / 8;",
+            "    ByteBuffer buffer = ByteBuffer.allocate(44 + pcm.length).order(ByteOrder.LITTLE_ENDIAN);",
+            "    buffer.put(new byte[]{'R','I','F','F'});",
+            "    buffer.putInt(36 + pcm.length);",
+            "    buffer.put(new byte[]{'W','A','V','E'});",
+            "    buffer.put(new byte[]{'f','m','t',' '});",
+            "    buffer.putInt(16);",
+            "    buffer.putShort((short) 1);",
+            "    buffer.putShort((short) channels);",
+            "    buffer.putInt(sampleRate);",
+            "    buffer.putInt(byteRate);",
+            "    buffer.putShort((short) blockAlign);",
+            "    buffer.putShort((short) bitsPerSample);",
+            "    buffer.put(new byte[]{'d','a','t','a'});",
+            "    buffer.putInt(pcm.length);",
+            "    buffer.put(pcm);",
+            "    return buffer.array();",
             "}");
+
     private NotebookStartupScripts() {
     }
 
