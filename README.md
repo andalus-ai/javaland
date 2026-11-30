@@ -48,8 +48,8 @@ flowchart TB
 From the repository root, build the compatibility and native artifacts:
 
 ~~~bash
-./gradlew :kernel:jupyter:fatJar
-./gradlew :kernel:jupyter:nativeFatJar
+gradle :kernel:jupyter:fatJar
+gradle :kernel:jupyter:nativeFatJar
 ~~~
 
 Install the compatibility kernel:
@@ -92,10 +92,10 @@ These integrations are optional. A plain JavaLand kernel must remain useful with
 The repository targets JDK 25:
 
 ~~~bash
-./gradlew :runtime:execution:test
-./gradlew :protocol:jupyter:test
-./gradlew :transport:jupyter-zmq:test
-./gradlew :kernel:jupyter:test
+gradle :runtime:execution:test
+gradle :protocol:jupyter:test
+gradle :transport:jupyter-zmq:test
+gradle :kernel:jupyter:test
 ~~~
 
 See [AGENTS.md](AGENTS.md) for engineering principles and verification expectations.
