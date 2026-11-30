@@ -25,14 +25,10 @@ jobs:
           bash -n scripts/install.sh
           python3 -m py_compile kernel/jupyter/install.py
       - name: Test kernel API
-        run: gradle --no-daemon --no-configuration-cache :kernel:api:test
-      - name: Inspect Jupyter compile classpath
-        run: gradle --no-daemon --no-configuration-cache :kernel:jupyter:dependencies --configuration compileClasspath
-      - name: Inspect compile task dependency graph
-        run: gradle --no-daemon --no-configuration-cache :kernel:jupyter:debugCompileJavaDependencies
+        run: gradle --no-daemon :kernel:api:test
       - name: Compile Jupyter kernel
-        run: gradle --no-daemon --no-configuration-cache :kernel:jupyter:compileJava --stacktrace --info
+        run: gradle --no-daemon :kernel:jupyter:compileJava --stacktrace
       - name: Test Jupyter kernel
-        run: gradle --no-daemon --no-configuration-cache :kernel:jupyter:test
+        run: gradle --no-daemon :kernel:jupyter:test
       - name: Build compatibility kernel JAR
-        run: gradle --no-daemon --no-configuration-cache :kernel:jupyter:fatJar
+        run: gradle --no-daemon :kernel:jupyter:fatJar
