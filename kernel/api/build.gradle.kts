@@ -1,7 +1,10 @@
-plugins { `java-library` }
+plugins {
+    `java-library`
+    `maven-publish`
+}
 
 group = "tech.kayys.javaland"
-version = "0.1.0-SNAPSHOT"
+version = rootProject.version
 
 java {
     toolchain {
@@ -11,13 +14,32 @@ java {
 
 repositories {
     mavenCentral()
+    mavenLocal()
 }
 
 dependencies {
-    testImplementation("org.junit.jupiter:junit-jupiter")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    testImplementation("org.junit.jupiter:junit-jupiter:5.12.2")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.12.2")
 }
 
 tasks.test {
     useJUnitPlatform()
+}
+
+tasks.jar {
+    archiveBaseName.set("javaland-kernel-api")
+    manifest {
+        attributes("Automatic-Module-Name" to "tech.kayys.javaland.kernel.api")
+    }
+}
+
+publishing {
+    publications {
+        create<MavenPublication>("mavenJava") {
+            from(components["java"])
+        }
+    }
+    repositories {
+        mavenLocal()
+    }
 }
