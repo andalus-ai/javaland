@@ -26,6 +26,8 @@ jobs:
           python3 -m py_compile kernel/jupyter/install.py
       - name: Test kernel API
         run: gradle --no-daemon --no-configuration-cache :kernel:api:test
+      - name: Inspect Jupyter compile classpath
+        run: gradle --no-daemon --no-configuration-cache :kernel:jupyter:dependencies --configuration compileClasspath
       - name: Compile Jupyter kernel
         run: gradle --no-daemon --no-configuration-cache :kernel:jupyter:compileJava --stacktrace --info
       - name: Test Jupyter kernel
