@@ -5,6 +5,12 @@ group = "tech.kayys.javaland"
 version = "0.1.0-SNAPSHOT"
 java { toolchain { languageVersion.set(JavaLanguageVersion.of(25)) } }
 repositories { mavenCentral(); mavenLocal() }
+
+val fatJarRuntime = configurations.create("fatJarRuntime") {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+    extendsFrom(configurations.getByName("implementation"), configurations.getByName("runtimeOnly"))
+}
 dependencies {
     implementation(project(":runtime:execution"))
     implementation(project(":kernel:api"))
@@ -31,13 +37,8 @@ val fatJar = tasks.register<Jar>("fatJar") {
     manifest { attributes("Main-Class" to "tech.kayys.javaland.kernel.jupyter.KernelLauncher",
         "Automatic-Module-Name" to "tech.kayys.javaland.jupyter.kernel") }
     from(sourceSets.main.get().output)
-    dependsOn(
-        ":runtime:execution:jar",
-        ":kernel:api:jar",
-        ":protocol:jupyter:jar",
-        ":transport:jupyter-zmq:jar"
-    )
-    from({ configurations.runtimeClasspath.get().filter { it.name.endsWith(".jar") }.map { zipTree(it) } })
+    dependsOn(fatJarRuntime.buildDependencies)
+    from({ fatJarRuntime.filter { it.name.endsWith(".jar") }.map { zipTree(it) } })
 }
 
 val nativeFatJar = tasks.register<Jar>("nativeFatJar") {
@@ -53,14 +54,9 @@ val nativeFatJar = tasks.register<Jar>("nativeFatJar") {
         )
     }
     from(sourceSets.main.get().output)
-    dependsOn(
-        ":runtime:execution:jar",
-        ":kernel:api:jar",
-        ":protocol:jupyter:jar",
-        ":transport:jupyter-zmq:jar"
-    )
+    dependsOn(fatJarRuntime.buildDependencies)
     from({
-        configurations.runtimeClasspath.get()
+        fatJarRuntime
             .filter { it.name.endsWith(".jar") }
             .map { zipTree(it) }
     })
