@@ -8,7 +8,7 @@ set -euo pipefail
 REPOSITORY="andalus-ai/javaland"
 REF="${JAVALAND_REF:-main}"
 JAVALAND_HOME="${JAVALAND_HOME:-$HOME/.javaland}"
-GRADLE_VERSION="${JAVALAND_GRADLE_VERSION:-9.4}"
+GRADLE_VERSION="${JAVALAND_GRADLE_VERSION:-9.9.3}"
 LAUNCH=false
 
 usage() {
