@@ -75,12 +75,85 @@ def check(condition: bool, message: str) -> None:
     if not condition:
         raise AssertionError(message)
     print(f"  PASS  {message}")
+def receive_shell_reply(client: Any, parent_id: str, timeout: float) -> dict:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            message = client.get_shell_msg(timeout=min(0.25, max(0.01, deadline - time.monotonic())))
+        except queue.Empty:
+            continue
+        if message.get("parent_header", {}).get("msg_id") == parent_id:
+            return message.get("content", {})
+    raise TimeoutError(f"Timed out waiting for Shell reply to message {parent_id}")
+
+
+def receive_iopub_idle(
+    client: Any,
+    parent_id: str,
+    timeout: float,
+    *,
+    stdin_value: str | None = None,
+) -> list[dict]:
+    deadline = time.monotonic() + timeout
+    messages: list[dict] = []
+    stdin_replied = False
+
+    while time.monotonic() < deadline:
+        if stdin_value is not None and not stdin_replied:
+            try:
+                stdin_message = client.get_stdin_msg(timeout=0.05)
+            except queue.Empty:
+                stdin_message = None
+            if stdin_message is not None:
+                request_parent = stdin_message.get("parent_header", {}).get("msg_id")
+                if request_parent == parent_id and stdin_message.get("msg_type") == "input_request":
+                    client.input(stdin_value)
+                    stdin_replied = True
+
+        try:
+            message = client.get_iopub_msg(timeout=0.1)
+        except queue.Empty:
+            continue
+
+        if message.get("parent_header", {}).get("msg_id") != parent_id:
+            continue
+        messages.append(message)
+        content = message.get("content", {})
+        if message.get("msg_type") == "status" and content.get("execution_state") == "idle":
+            if stdin_value is not None and not stdin_replied:
+                raise AssertionError("Execution became idle without requesting frontend stdin")
+            return messages
+
+    raise TimeoutError(f"Timed out waiting for IOPub idle for message {parent_id}")
+
+
+def execute(
+    client: Any,
+    source: str,
+    timeout: float,
+    *,
+    stdin_value: str | None = None,
+) -> tuple[dict, list[dict]]:
+    message_id = client.execute(source, allow_stdin=stdin_value is not None)
+    iopub = receive_iopub_idle(client, message_id, timeout, stdin_value=stdin_value)
+    reply = receive_shell_reply(client, message_id, timeout)
+    if reply.get("status") != "ok":
+        raise AssertionError(f"Execution failed: {reply}")
+    return reply, iopub
+
+
+def assert_request_reply(client: Any, request_id: str, timeout: float, label: str) -> dict:
+    reply = receive_shell_reply(client, request_id, timeout)
+    if not reply:
+        raise AssertionError(f"{label} reply was empty")
+    return reply
 
 
 def main() -> int:
     args = parse_args()
     manager = KernelManager(kernel_name=args.kernel_name)
     client = None
+    checks: list[str] = []
 
     try:
         manager.start_kernel()
