@@ -7,9 +7,20 @@ This module provides Jupyter adapters over the reusable JavaLand execution runti
 
 Both paths use the JDK JShell-based JavaExecutionSession. The native launcher does not replace the compatibility launcher or its installed kernelspec.
 
+## One-command installation
+
+For a user-local installation on macOS or Linux, run:
+
+~~~bash
+curl -fsSL https://raw.githubusercontent.com/andalus-ai/javaland/main/scripts/install.sh | bash
+~~~
+
+See [installation](../../docs/installation.md) for what it installs, platform support, and environment options.
+
 ## Documentation map
 
 - [Architecture and sequence diagrams](../../docs/architecture.md)
+- [Extension SPI](../../docs/extensions.md)
 - [Installation and frontend validation](../../docs/installation.md)
 - [Usage and notebook examples](../../docs/usage-and-examples.md)
 - [Execution runtime API](../../runtime/execution/README.md)
