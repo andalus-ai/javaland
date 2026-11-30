@@ -1,4 +1,6 @@
+import org.gradle.api.Task
 import org.gradle.api.file.DuplicatesStrategy
+import org.gradle.api.tasks.compile.JavaCompile
 
 plugins { `java-library`; `maven-publish` }
 group = "tech.kayys.javaland"
