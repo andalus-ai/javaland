@@ -1,38 +1,25 @@
 # JavaLand Jupyter Protocol
 
-The `:protocol:jupyter` module contains JavaLand-owned protocol primitives.
-It is independent of the JShell execution runtime and does not depend on the
-Jupyter kernel adapter or JJava.
+The :protocol:jupyter module contains JavaLand-owned Jupyter protocol primitives. It is independent of the JShell execution runtime and does not depend on the kernel adapter or JeroMQ.
 
-## Initial scope
+## Scope
 
-- Jupyter connection-file configuration and validation for TCP and IPC transports.
-- Protocol message header and generic message envelope.
-- JSON frame encoding and decoding.
-- HMAC signing and verification for supported Jupyter signature schemes.
-- Binary buffer preservation without forcing a transport dependency.
+- Parse and validate Jupyter connection-file configuration for TCP and IPC.
+- Model message headers and generic message envelopes.
+- Encode/decode JSON protocol frames.
+- Sign and verify supported Jupyter HMAC signatures (including hmac-sha256).
+- Preserve binary buffers independently from JSON message content.
 
-The codec handles the signed JSON frames in protocol order: header,
-parent header, metadata, and content. Binary buffers are carried separately
-and are not included in the message signature. ZeroMQ identity frames and the
-`<IDS|MSG>` delimiter are transport responsibilities.
+The codec processes signed JSON frames in protocol order: header, parent header, metadata, and content. Binary buffers are carried separately and are not included in the message signature. ZeroMQ identity frames and the <IDS|MSG> delimiter belong to the transport layer. Connection keys are redacted from configuration string representations.
 
-The standard Jupyter `hmac-sha256` configuration is supported. Connection keys
-are redacted from configuration string representations.
+## Integration status
 
-## Module boundary
-
-`protocol:jupyter` has no dependency on `:runtime:execution`. It can be used
-by another JavaLand kernel or protocol client without adopting JShell.
-
-The current `:kernel:jupyter` still uses JJava for its ZeroMQ transport and
-kernel dispatch. Migration of those runtime responsibilities will be staged
-after these protocol primitives are established.
+The experimental native launcher uses these protocol primitives with :transport:jupyter-zmq and JupyterKernelCoordinator. The compatibility launcher still uses the transitional JJava adapter/transport. These are intentionally separate launch paths during migration.
 
 ## Build
 
-```bash
-gradle :protocol:jupyter:test :protocol:jupyter:build
-```
+~~~bash
+./gradlew :protocol:jupyter:test :protocol:jupyter:build
+~~~
 
-Requires JDK 25 and a Gradle version compatible with the repository.
+Requires JDK 25 and the repository Gradle wrapper.
