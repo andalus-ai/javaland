@@ -321,8 +321,13 @@ public class JavalandKernel extends BaseKernel {
                         "--add-modules=jdk.incubator.vector")
                 .startupScript(NotebookStartupScripts.defaultScript())
                 .build();
-        NotebookDisplaySupport.addExtensionClasspath(path -> evaluator.getShell().addToClasspath(path));
-        this.completer = new CompletionProvider(evaluator.getShell());
+        try {
+            NotebookDisplaySupport.addExtensionClasspath(path -> evaluator.getShell().addToClasspath(path));
+            this.completer = new CompletionProvider(evaluator.getShell());
+        } catch (RuntimeException | LinkageError | java.util.ServiceConfigurationError failure) {
+            evaluator.shutdown();
+            throw failure;
+        }
     }
 
     private DisplayData renderReset() {
