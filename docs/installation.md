@@ -25,7 +25,7 @@ The installer sets up the **compatibility** `javaland` kernelspec only. It:
 
 1. Reuses an existing JDK 25, or downloads Eclipse Temurin 25 into `~/.javaland/jdks` without replacing a system JDK.
 2. Reuses an existing JupyterLab command, or creates `~/.javaland/venv` and installs JupyterLab there.
-3. Downloads Gradle 9.4 into `~/.javaland/cache` and verifies its published SHA-256 checksum.
+3. Downloads Gradle 9.9.3 into `~/.javaland/cache` and verifies its published SHA-256 checksum.
 4. Downloads a clean JavaLand source snapshot, builds the standalone kernel JAR, and installs the user kernelspec.
 5. Writes `~/.javaland/env.sh` for adding the managed JDK and JupyterLab to the current shell PATH.
 
@@ -52,7 +52,7 @@ The kernelspec records the absolute Java executable path, so the kernel can star
 ## Prerequisites
 
 - JDK 25 (current repository baseline).
-- Gradle 9.4 for manual builds (the one-command installer downloads it automatically).
+- Gradle 9.9.3 for manual builds (the one-command installer downloads it automatically).
 - Python 3.10 or newer for installer scripts.
 - Jupyter Notebook or JupyterLab.
 - Optional jupyter_client dependency only for native frontend smoke testing.
