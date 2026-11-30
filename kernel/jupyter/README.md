@@ -1,131 +1,48 @@
-> **Migration note:** This kernel has moved from Javaland into [JavaLand](https://github.com/andalus-ai/javaland). The current code still contains legacy Javaland package names and optional AI/ML helpers; these are being separated into framework integrations. Run commands from `javaland/kernel/jupyter`.
+# JavaLand Jupyter Kernel
 
-# javaland-kernel
+This module provides Jupyter adapters over the reusable JavaLand execution runtime. Two launch paths currently coexist:
 
-Standalone Jupyter kernel for the Javaland AI platform.
+- **Compatibility**: the existing javaland kernelspec, launched by KernelLauncher and backed by the transitional JJava BaseKernel adapter/transport.
+- **Native (experimental)**: the separate javaland-native kernelspec, launched by NativeJupyterKernelLauncher and backed by JavaLand-owned Jupyter protocol primitives, JeroMQ transport, coordinator, and message handler.
 
-Uses [JJava](https://github.com/dflib/jjava)'s `BaseKernel` as a transitional Jupyter messaging adapter while JavaLand owns persistent notebook execution through the JDK JShell APIs. There is no IJava dependency and no separate server process.
+Both paths use the JDK JShell-based JavaExecutionSession. The native launcher does not replace the compatibility launcher or its installed kernelspec.
 
-## Architecture
+## Documentation map
 
-```
-Jupyter ←──ZMQ──→ KernelLauncher
-                       │
-                  JavaLandKernel (extends BaseKernel)
-                  ├── JavaExecutionSession (JDK JShell)
-                  ├── CompletionProvider (JShell sourceCodeAnalysis)
-                  ├── NotebookMagicDispatcher (exact/prefix magic routing)
-                  ├── NotebookMagicArgs (shared magic option parsing)
-                  ├── NotebookRuntimeMagicOptions (runtime magic option parsing)
-                  ├── NotebookTableMagicOptions (table/data magic option records and parsers)
-                  ├── NotebookStartupScripts (preloaded helper source)
-                  ├── NotebookMagicCatalog (banner, usage, help, discovery)
-                  ├── NotebookRuntimeRenderer (reset, timing, environment, and class-location previews)
-                  ├── NotebookHtml (shared notebook HTML escaping)
-                  ├── NotebookDependencies (classpath helpers, Maven option parsing, and artifact lookup)
-                  ├── NotebookDependencyRenderer (classpath and Maven preview envelopes)
-                  ├── NotebookDataLoader (shared delimited file validation and loading)
-                  ├── NotebookDocuments (JSON formatting, Markdown conversion, and syntax highlighting helpers)
-                  ├── NotebookDocumentRenderer (JSON, Markdown, HTML, config, properties, and env file preview envelopes)
-                  ├── NotebookFileMagicOptions (filesystem and archive magic option parsing)
-                  ├── NotebookFiles (filesystem measurement, text preview, stats, hashes, diffs, and search helpers)
-                  ├── NotebookFileRenderer (filesystem magic preview envelopes)
-                  ├── NotebookArchives (ZIP/TAR listing and extraction bytes)
-                  ├── NotebookArchiveRenderer (archive listing, entry, and extraction preview envelopes)
-                  ├── NotebookTables (CSV/TSV parsing and stat formatting)
-                  ├── NotebookPreview (plain text and HTML preview payload)
-                  ├── NotebookTableRenderer (table rows, CSV/TSV, sample, sort, and filter previews)
-                  ├── NotebookSummaryRenderer (schema, missing, value-count, and group-by previews)
-                  ├── NotebookTableOps (sampling, sorting, and filtering helpers)
-                  ├── NotebookStats (profiles, schema inference, numeric summaries, correlations, and aggregations)
-                  ├── NotebookStatsRenderer (describe and correlation preview envelopes)
-                  ├── NotebookCharts (notebook SVG chart rendering)
-                  ├── NotebookChartRenderer (line, scatter, and histogram preview envelopes)
-                  ├── TensorDisplay (HTML heatmap rendering)
-                  └── Optional Aljabr libraries on the kernel classpath
-```
+- [Architecture and sequence diagrams](../../docs/architecture.md)
+- [Installation and frontend validation](../../docs/installation.md)
+- [Usage and notebook examples](../../docs/usage-and-examples.md)
+- [Execution runtime API](../../runtime/execution/README.md)
+- [Protocol primitives](../../protocol/jupyter/README.md)
+- [ZeroMQ transport](../../transport/jupyter-zmq/README.md)
 
-`JavaLandKernel` owns the active kernel adapter and delegates persistent execution to `JavaExecutionSession`. Keep reusable
-routing, argument parsing, runtime option parsing, table/data option parsing, file/archive option parsing, catalog, preload, runtime preview rendering, dependency parsing and lookup, dependency preview rendering, delimited data
-loading, document rendering, document preview rendering, file utilities, file preview rendering, archive parsing, table parsing,
-archive preview rendering, table rendering, summary rendering, stats preview rendering, chart preview rendering, table operations, profiles, schema inference, numeric stats, chart rendering, and HTML
-utilities outside it so new notebook magics can evolve without turning the
-kernel class back into a registry plus documentation dump.
+## Native protocol launcher
 
-## Native protocol launcher (migration path)
+Build and run the standalone native artifact:
 
-JavaLand also has an experimental launcher that uses its own connection-file
-parser, JeroMQ transport, protocol coordinator, and notebook message handler.
-It is intentionally separate from the installed kernelspec while protocol
-parity and end-to-end interoperability are being completed.
-
-Build the dedicated native-launcher artifact with Gradle:
-
-```bash
+~~~bash
 ./gradlew :kernel:jupyter:nativeFatJar
-java -jar kernel/jupyter/build/libs/javaland-kernel-native.jar \
-  /path/to/jupyter-connection.json
-```
+java -jar kernel/jupyter/build/libs/javaland-kernel-native.jar /path/to/jupyter-connection.json
+~~~
 
-The regular `javaland-kernel.jar` remains the compatibility artifact used by
-the installed kernelspec. The native launcher is packaged separately as
-`javaland-kernel-native.jar`, so its entry point cannot accidentally replace
-the compatibility launcher.
+The regular javaland-kernel.jar remains the compatibility artifact. The native artifact has a separate main class and filename.
 
-The launcher binds the five endpoints from the supplied Jupyter connection
-file and installs a JVM shutdown hook that closes the coordinator, message
-handler, and owned transport. It does not change the default kernelspec or
-the existing `KernelLauncher` entry point.
+Install the native kernelspec alongside compatibility:
 
-The native path now has real-socket interoperability coverage for signed Shell
-requests/replies, Control interrupt and shutdown, Heartbeat echo, JShell cell
-execution, IOPub output, and stdin round trips. The native artifact remains opt-in until it is exercised through a real Jupyter frontend and the packaging and installation workflow is validated on supported developer environments.
-
-### Real Jupyter frontend smoke test
-
-The optional frontend harness uses the Python `jupyter_client` package only as a
-test driver. It starts the installed native kernelspec through the same
-KernelManager path used by Jupyter clients and checks the protocol end to end;
-Python is not part of the JavaLand runtime or kernel artifact.
-
-After building and installing the native kernel:
-
-```bash
-python3 -m pip install jupyter_client
-python3 native_frontend_smoke.py
-```
-
-The harness verifies startup/kernel-info, Java execution and MIME results,
-completion, inspection, completeness, history, and an interactive stdin
-round-trip. Add `--include-interrupt` to exercise Control-channel interruption
-as well. The test requires a local environment that permits TCP/ZeroMQ
-connections and a JDK compatible with the built artifact.
-
-This is an opt-in developer test, not a CI pass claim. Run it against the
-native kernelspec after protocol or launcher changes; keep the native
-kernelspec experimental until it passes on supported developer environments.
-
-
-An isolated experimental kernelspec is now available. It installs as
-`javaland-native` and does not modify the compatibility `javaland` kernel:
-
-```bash
-./gradlew :kernel:jupyter:nativeFatJar
+~~~bash
+cd kernel/jupyter
 python3 install_native.py --user --dry-run
 python3 install_native.py --user
 python3 doctor.py --native
-```
+~~~
 
-Select **JavaLand Native (Experimental)** in Jupyter to exercise the native
-protocol path. The native installer copies only
-`javaland-kernel-native.jar`; the standard installer continues to resolve and
-install `javaland-kernel.jar`. Both kernelspecs can coexist. The native doctor
-checks the matching artifact and install directory. The normal
-`doctor.py` invocation continues to inspect the compatibility kernel.
+It registers javaland-native with display name **JavaLand Native (Experimental)**. The standard installer continues to manage javaland. See the [installation guide](../../docs/installation.md) for prerequisites, smoke testing, troubleshooting, and uninstall instructions.
 
-The freshness check includes the kernel, execution, protocol, and ZeroMQ
-transport module sources, because all four contribute to the runnable native
-artifact.
+The native path has real-socket interoperability tests for signed Shell messages, Control interrupt/shutdown, Heartbeat echo, JShell execution, IOPub output, and stdin round trips. A separate optional jupyter_client harness exercises the actual frontend protocol. Keep native experimental until that harness has been run successfully on supported developer environments.
+
+## Compatibility migration note
+
+The compatibility launcher still uses JJava for its BaseKernel adapter and transport. The JavaLand-owned protocol and ZeroMQ modules are active in the native path; they are not yet the default path. Do not remove JJava or switch the default kernelspec until parity and frontend validation are demonstrated.
 
 ## Build & Install
 

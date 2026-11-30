@@ -1,66 +1,96 @@
 # JavaLand
 
-JavaLand is the Java-first interactive developer environment for the Andalus ecosystem.
+JavaLand is a Java-first interactive development environment for Jupyter, JShell, and JBang. It provides persistent JVM-backed Java execution while keeping execution, protocol, transport, and optional ecosystem integrations independently reusable.
 
-It provides a Jupyter-compatible Java kernel built around the modern JDK JShell APIs. JavaLand works with ordinary Java libraries independently; integrations for Aljabr, AQLI, and Tafkir are optional extensions.
+**Current status:** the existing javaland kernelspec is the compatibility path. A separate javaland-native kernelspec exercises the JavaLand-owned protocol, JeroMQ transport, coordinator, and message handler. The native path remains experimental until real frontend validation passes on supported environments.
 
-## Goals
+## Start here
 
-- Persistent JVM-backed JShell sessions for notebook cells.
-- Jupyter messaging, execution, completion, inspection, interrupt, and restart support.
-- JBang-first installation, dependency resolution, script interoperability, and reproducible examples.
-- Rich notebook output through extensible MIME renderers.
-- Stable extension boundaries for Java libraries and the Andalus AI projects.
-- Clear separation between protocol, session lifecycle, Java execution, dependency management, and framework integrations.
-
-## Ecosystem integrations
-
-| Project | Responsibility | JavaLand integration |
-| --- | --- | --- |
-| [Aljabr](https://github.com/andalus-ai/aljabr) | Tensor, ML and compute foundation | Optional tensor/model display and compute inspection |
-| [AQLI](https://github.com/andalus-ai/aqli) | Inference and serving runtime | Optional model inference and runtime inspection |
-| [Tafkir](https://github.com/andalus-ai/tafkir) | Training and adaptation | Optional training, dataset, evaluation and experiment workflows |
-
-JavaLand must not own or duplicate any of these projects' domain logic.
+- [Architecture](docs/architecture.md) — module boundaries, architecture and sequence diagrams, compatibility/native paths.
+- [Installation](docs/installation.md) — build artifacts, install both kernels, verify, troubleshoot, and run frontend smoke tests.
+- [Usage and examples](docs/usage-and-examples.md) — persistent Java cells, output, stdin, display, magics, dependencies.
+- [Jupyter kernel guide](kernel/jupyter/README.md) — implementation details and migration notes.
 
 ## Architecture
 
-- `:runtime:execution` owns persistent JDK JShell sessions.
-- `:protocol:jupyter` owns Jupyter message/configuration/signature primitives.
-- `:transport:jupyter-zmq` owns ZeroMQ sockets, channel endpoints, multipart framing, and routing identities.
-- `:kernel:jupyter` adapts Jupyter requests to execution sessions and notebook renderers.
-- Optional ecosystem integrations consume published public APIs without coupling the generic Java kernel to AI frameworks.
+~~~mermaid
+flowchart TB
+  NB[Notebook frontend] --> K[Kernel adapter]
+  K --> E[Persistent JShell execution]
+  K --> D[Display and MIME publishing]
+  K --> C[Completion and inspection]
+  K -. optional .-> A[Aljabr]
+  K -. optional .-> Q[AQLI]
+  K -. optional .-> T[Tafkir]
+~~~
 
-The protocol module is intentionally independent of JShell and the kernel adapter. Its codec owns the signed JSON message frames; `:transport:jupyter-zmq` owns ZeroMQ framing and socket lifecycle. The kernel will coordinate the two layers.
+| Gradle module | Responsibility |
+| --- | --- |
+| runtime:execution | Reusable persistent JDK JShell session API |
+| protocol:jupyter | Connection configuration, message model, JSON codec, HMAC signatures |
+| transport:jupyter-zmq | JeroMQ sockets, channel polling, multipart framing, routing identities |
+| kernel:jupyter | Kernel adapters, coordination, notebook output, magics, launchers |
 
-## Migration status
+## Quick start
 
-The reusable execution session is extracted into `:runtime:execution` and implemented directly on JDK JShell. The initial JavaLand-owned Jupyter protocol core is now in `:protocol:jupyter`: connection-file parsing, message envelopes, JSON frame serialization, and HMAC signing/verification.
+From the repository root, build the compatibility and native artifacts:
 
-The reusable execution session is extracted into the independent `:runtime:execution` Gradle module. Its implementation uses the JDK JShell API directly and has no JJava dependency. The `:kernel:jupyter` module consumes this runtime.
+~~~bash
+./gradlew :kernel:jupyter:fatJar
+./gradlew :kernel:jupyter:nativeFatJar
+~~~
 
-The protocol primitives and first JavaLand-owned ZeroMQ transport foundation now exist. The kernel launcher still uses JJava for dispatch and event-loop coordination; the transport module is not yet wired into the kernel.
+Install the compatibility kernel:
 
-Remaining work is staged:
+~~~bash
+cd kernel/jupyter
+python3 install.py --user
+~~~
 
-1. Add a poller/event-loop abstraction and integrate the new transport with the kernel dispatcher.
-2. Replace JJava's kernel lifecycle and message dispatch incrementally, preserving protocol behavior.
-3. Move remaining framework-specific display behavior behind optional integrations.
-4. Add independent Aljabr and AQLI integrations using their published APIs.
-5. Make JBang the consistent developer-facing installation and launch experience.
+Install the experimental native kernel alongside it:
+
+~~~bash
+python3 install_native.py --user
+python3 doctor.py --native
+~~~
+
+The native installer registers **JavaLand Native (Experimental)** as javaland-native; it does not replace javaland. See the [installation guide](docs/installation.md).
+
+## Example
+
+~~~java
+import java.util.stream.IntStream;
+int[] values = IntStream.rangeClosed(1, 5).toArray();
+int sum = IntStream.of(values).sum();
+sum
+~~~
+
+Variables and imports remain available in subsequent cells. See [usage and examples](docs/usage-and-examples.md).
+
+## Andalus ecosystem
+
+- [Aljabr](https://github.com/andalus-ai/aljabr): Java tensor, ML, and compute foundation.
+- [AQLI](https://github.com/andalus-ai/aqli): model inference, runtime execution, and serving.
+- [Tafkir](https://github.com/andalus-ai/tafkir): training, fine-tuning, and adaptation.
+
+These integrations are optional. A plain JavaLand kernel must remain useful without them.
 
 ## Development
 
-The runtime and kernel target JDK 25. The runtime module can be built and tested independently; see its README for details.
+The repository targets JDK 25:
 
-## Architecture principles
+~~~bash
+./gradlew :runtime:execution:test
+./gradlew :protocol:jupyter:test
+./gradlew :transport:jupyter-zmq:test
+./gradlew :kernel:jupyter:test
+~~~
 
-- Separate protocol, transport, execution, session lifecycle, dependencies, display, and integrations.
-- Apply SOLID proportionally; avoid abstractions without a concrete variation point.
-- Maintain one source of truth for runtime configuration and framework behavior.
-- Depend on published public APIs, not implementation details from sibling repositories.
-- Keep the generic Java kernel useful without any Andalus AI dependency.
-- Document implemented capabilities separately from roadmap intentions.
+See [AGENTS.md](AGENTS.md) for engineering principles and verification expectations.
+
+## Principles
+
+Separate execution, protocol, transport, lifecycle, display, and integrations. Prefer cohesive reusable components, avoid god classes, keep public APIs usable without Jupyter, and distinguish implemented behavior from experimental or planned work.
 
 ## License
 

@@ -1,13 +1,12 @@
 # JavaLand Kernel
 
-The kernel layer provides reusable JVM execution and notebook protocol capabilities. The first migrated implementation currently lives in `jupyter/`.
+The kernel layer adapts reusable Java execution to notebook protocols and user-facing notebook capabilities.
 
-Planned separation (incremental, not one-module-per-concept by default):
-- Jupyter protocol and transport
-- Persistent JShell execution/session runtime
-- Dependency resolution and JBang integration
-- Completion and inspection
-- MIME display/renderers
-- Optional framework integrations
+The current Jupyter implementation supports two launch paths during migration:
 
-See [Jupyter kernel](jupyter/README.md) for the current implementation and migration caveats.
+- Compatibility launcher: existing javaland kernelspec, using the transitional JJava BaseKernel adapter/transport.
+- Native launcher: separate experimental javaland-native kernelspec, using JavaLand-owned protocol primitives, JeroMQ transport, coordinator, and message handler.
+
+Both paths delegate Java evaluation to :runtime:execution. The native path is not yet the default.
+
+See [Jupyter kernel](jupyter/README.md), [Architecture](../docs/architecture.md), [Installation](../docs/installation.md), and [Usage](../docs/usage-and-examples.md).
