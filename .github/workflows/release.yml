@@ -1,0 +1,77 @@
+name: JavaLand Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: javaland-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Verify, publish and release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Validate release tag
+        id: version
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#v}"
+          if [[ ! "$VERSION" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "Expected a semantic version tag such as v0.1.0; got $TAG" >&2
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.9.3"
+
+      - name: Run complete test suite
+        run: gradle --no-daemon -PjavalandVersion="${{ steps.version.outputs.version }}" test
+
+      - name: Build distributable kernel artifacts
+        run: |
+          gradle --no-daemon -PjavalandVersion="${{ steps.version.outputs.version }}" \
+            :kernel:jupyter:fatJar \
+            :kernel:jupyter:nativeFatJar
+
+      - name: Publish Java libraries to GitHub Packages
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION_ARGS=(-PjavalandVersion="${{ steps.version.outputs.version }}")
+          gradle --no-daemon "${VERSION_ARGS[@]}" \
+            :runtime:execution:publishMavenJavaPublicationToGitHubPackagesRepository \
+            :kernel:api:publishMavenJavaPublicationToGitHubPackagesRepository \
+            :protocol:jupyter:publishMavenJavaPublicationToGitHubPackagesRepository \
+            :transport:jupyter-zmq:publishMavenJavaPublicationToGitHubPackagesRepository \
+            :kernel:jupyter:publishMavenJavaPublicationToGitHubPackagesRepository
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ steps.version.outputs.tag }}" \
+            kernel/jupyter/build/libs/javaland-kernel.jar \
+            kernel/jupyter/build/libs/javaland-kernel-native.jar \
+            --verify-tag \
+            --generate-notes
