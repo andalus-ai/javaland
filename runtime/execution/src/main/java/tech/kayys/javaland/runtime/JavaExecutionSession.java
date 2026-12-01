@@ -226,13 +226,23 @@ public final class JavaExecutionSession implements AutoCloseable {
                 if (event.exception() != null) {
                     throw new IllegalStateException("Java snippet execution failed", event.exception());
                 }
-                if (event.snippet().kind() == Snippet.Kind.EXPRESSION && event.value() != null) {
+                if (isExpressionValue(event.snippet()) && event.value() != null) {
                     lastValue = event.value();
                 }
             }
             remaining = completion.remaining();
         }
         return lastValue;
+    }
+
+    private boolean isExpressionValue(Snippet snippet) {
+        return switch (snippet.subKind()) {
+            case TEMP_VAR_EXPRESSION_SUBKIND,
+                    VAR_VALUE_SUBKIND,
+                    ASSIGNMENT_SUBKIND,
+                    OTHER_EXPRESSION_SUBKIND -> true;
+            default -> false;
+        };
     }
 
     private boolean isSourceComplete(String source) {
