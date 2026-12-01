@@ -71,7 +71,12 @@ val nativeFatJar = tasks.register<Jar>("nativeFatJar") {
 
 tasks.assemble { dependsOn(fatJar, nativeFatJar) }
 publishing {
-    publications { create<MavenPublication>("mavenJava") {\n        from(components["java"])\n        artifactId = "kernel-jupyter"\n    } }
+    publications {
+        create<MavenPublication>("mavenJava") {
+            from(components["java"])
+            artifactId = "kernel-jupyter"
+        }
+    }
     repositories { mavenLocal() }
 }
 
