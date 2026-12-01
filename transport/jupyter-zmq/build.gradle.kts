@@ -18,6 +18,11 @@ tasks.jar {
     manifest { attributes("Automatic-Module-Name" to "tech.kayys.javaland.transport.jupyter.zmq") }
 }
 publishing {
-    publications { create<MavenPublication>("mavenJava") { from(components["java"]) } }
+    publications {
+        create<MavenPublication>("mavenJava") {
+            from(components["java"])
+            artifactId = "javaland-jupyter-zmq"
+        }
+    }
     repositories { mavenLocal() }
 }
