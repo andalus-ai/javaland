@@ -367,6 +367,14 @@ public class JavaLandKernel extends BaseKernel {
     private void reinitializeSession() {
         this.session = JavaExecutionSession.create(inputStream, outputCapture.stdout(), outputCapture.stderr());
         try {
+            // JShell's execution engine uses its own class loader and does not reliably
+            // inherit classes visible only through the host kernel's application loader.
+            // Add the kernel's code source explicitly so startup helpers and notebook
+            // value types are resolvable both from classes/ (development) and the fat JAR.
+            var codeSource = JavaLandKernel.class.getProtectionDomain().getCodeSource();
+            if (codeSource != null) {
+                session.addToClasspath(Path.of(codeSource.getLocation().toURI()).toString());
+            }
             NotebookDisplaySupport.addExtensionClasspath(session::addToClasspath);
             session.eval(NotebookStartupScripts.defaultScript());
             String bridgeId = displayBridge.sessionId();
