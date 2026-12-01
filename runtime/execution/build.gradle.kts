@@ -41,6 +41,7 @@ publishing {
     publications {
         create<MavenPublication>("mavenJava") {
             from(components["java"])
+            artifactId = "javaland-execution"
         }
     }
     repositories {
