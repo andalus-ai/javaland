@@ -48,7 +48,7 @@ class JavaExecutionSessionTest {
             session.eval("void greetJavaLand() {}");
             var result = session.complete("greetJ", 6);
             assertEquals(0, result.cursorStart());
-            assertTrue(result.matches().contains("greetJavaLand"),
+            assertTrue(result.matches().contains("greetJavaLand()"),
                     () -> "completion anchor=" + result.cursorStart() + ", matches=" + result.matches());
         }
     }
@@ -106,8 +106,8 @@ class JavaExecutionSessionTest {
             java.util.concurrent.CountDownLatch finished = new java.util.concurrent.CountDownLatch(1);
             Thread evaluator = new Thread(() -> {
                 try {
-                    session.eval("System.out.println(\"" + marker
-                            + "\"); while (true) { Thread.yield(); }");
+                    session.eval("int iterations = 0; while (true) { if (iterations++ == 0) "
+                            + "System.out.println(\"" + marker + "\"); Thread.yield(); }");
                 } catch (Throwable thrown) {
                     failure.set(thrown);
                 } finally {
