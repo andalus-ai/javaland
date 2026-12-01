@@ -48,7 +48,8 @@ class JavaExecutionSessionTest {
             session.eval("void greetJavaLand() {}");
             var result = session.complete("greetJ", 6);
             assertEquals(0, result.cursorStart());
-            assertTrue(result.matches().contains("greetJavaLand"));
+            assertTrue(result.matches().contains("greetJavaLand"),
+                    () -> "completion anchor=" + result.cursorStart() + ", matches=" + result.matches());
         }
     }
 
@@ -97,16 +98,16 @@ class JavaExecutionSessionTest {
 
     @Test
     void interruptStopsRunningEvaluationAndLeavesSessionUsable() throws Exception {
-        String marker = "javaland.interrupt.test.started";
-        System.clearProperty(marker);
-        try (JavaExecutionSession session = JavaExecutionSession.create()) {
+        String marker = "JAVALAND_INTERRUPT_TEST_STARTED";
+        java.io.ByteArrayOutputStream stdout = new java.io.ByteArrayOutputStream();
+        try (JavaExecutionSession session = JavaExecutionSession.create(stdout, System.err)) {
             java.util.concurrent.atomic.AtomicReference<Throwable> failure =
                     new java.util.concurrent.atomic.AtomicReference<>();
             java.util.concurrent.CountDownLatch finished = new java.util.concurrent.CountDownLatch(1);
             Thread evaluator = new Thread(() -> {
                 try {
-                    session.eval("System.setProperty(\"" + marker
-                            + "\", \"true\"); while (true) { Thread.yield(); }");
+                    session.eval("System.out.println(\"" + marker
+                            + "\"); while (true) { Thread.yield(); }");
                 } catch (Throwable thrown) {
                     failure.set(thrown);
                 } finally {
@@ -117,11 +118,11 @@ class JavaExecutionSessionTest {
             evaluator.start();
 
             long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
-            while (!"true".equals(System.getProperty(marker))
+            while (!stdout.toString(java.nio.charset.StandardCharsets.UTF_8).contains(marker)
                     && System.nanoTime() < deadline && evaluator.isAlive()) {
                 Thread.sleep(10);
             }
-            assertEquals("true", System.getProperty(marker),
+            assertTrue(stdout.toString(java.nio.charset.StandardCharsets.UTF_8).contains(marker),
                     "the JShell evaluation should enter the long-running snippet");
 
             session.interrupt();
@@ -131,8 +132,6 @@ class JavaExecutionSessionTest {
             assertNull(failure.get(), "stopping an evaluation should not corrupt the session");
             assertEquals("42", session.eval("6 * 7"),
                     "the session should accept a new evaluation after interruption");
-        } finally {
-            System.clearProperty(marker);
         }
     }
 
