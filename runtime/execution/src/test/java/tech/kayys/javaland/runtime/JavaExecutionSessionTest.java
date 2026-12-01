@@ -154,7 +154,7 @@ class JavaExecutionSessionTest {
         java.io.ByteArrayOutputStream error = new java.io.ByteArrayOutputStream();
         try (JavaExecutionSession session = JavaExecutionSession.create(input, output, error)) {
             assertEquals("65", session.eval("System.in.read()"));
-            session.eval("System.out.println(\\"input and output\\");");
+            session.eval("System.out.println(\"input and output\");");
         }
         assertTrue(output.toString(java.nio.charset.StandardCharsets.UTF_8).contains("input and output"));
     }
