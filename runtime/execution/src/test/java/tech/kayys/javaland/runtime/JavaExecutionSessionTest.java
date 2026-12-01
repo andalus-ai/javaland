@@ -18,6 +18,16 @@ class JavaExecutionSessionTest {
     }
 
     @Test
+    void capturesExpressionValuesWithoutReturningVariableInitializers() throws Exception {
+        try (JavaExecutionSession session = JavaExecutionSession.create()) {
+            assertNull(session.eval("int value = 7;"));
+            assertEquals("7", session.eval("value"));
+            assertEquals("42", session.eval("value + 35"));
+            assertEquals("8", session.eval("value = 8"));
+        }
+    }
+
+    @Test
     void evaluatesMultipleSnippetsInOneSubmission() throws Exception {
         try (JavaExecutionSession session = JavaExecutionSession.create()) {
             assertEquals("42", session.eval("int base = 40;\nbase + 2"));
