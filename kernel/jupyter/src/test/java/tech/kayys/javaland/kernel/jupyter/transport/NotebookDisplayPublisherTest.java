@@ -52,7 +52,7 @@ class NotebookDisplayPublisherTest {
         var clear = publisher.clearOutput(inbound(), true);
 
         assertEquals("clear_output", clear.message().header().messageType());
-        assertEquals(Map.of("wait", true), clear.message().message().content());
+        assertEquals(Map.of("wait", true), clear.message().content());
         assertThrows(IllegalArgumentException.class, () -> publisher.updateDisplay(
                 inbound(), published.displayId(), Map.of("text/plain", "after"), Map.of()));
     }
