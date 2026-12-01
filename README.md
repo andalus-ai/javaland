@@ -22,7 +22,16 @@ The installer reuses JDK 25 and JupyterLab when available; otherwise it installs
 - [Usage and examples](docs/usage-and-examples.md) — persistent Java cells, output, stdin, display, magics, dependencies.
 - [Jupyter kernel guide](kernel/jupyter/README.md) — implementation details and migration notes.
 
-## Architecture
+## Quick start
+
+From the repository root, build the compatibility and native artifacts:
+
+~~~bash
+./gradlew :kernel:jupyter:fatJar
+./gradlew :kernel:jupyter:nativeFatJar
+~~~
+
+Install the compatibility kernel:
 
 ~~~mermaid
 flowchart TB
