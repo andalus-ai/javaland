@@ -91,6 +91,10 @@ Examples:
 
 File/data helpers include %cat, %head, %tail, %grep, %findfile, %csv, %tsv, %schema, %describe, %missing, %groupby, %corr, %scatter, %lineplot, and %hist. Discover exact options with %help <magic>; see the [Jupyter kernel guide](../kernel/jupyter/README.md).
 
+## Optional display extensions
+
+Frameworks and applications can provide custom MIME renderers without becoming kernel dependencies. See [extension development](extensions.md) for the `NotebookDisplayProvider` SPI and the `JAVALAND_EXTENSIONS` startup setting.
+
 ## Dependency loading
 
 ~~~text

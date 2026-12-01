@@ -5,26 +5,38 @@ group = "tech.kayys.javaland"
 version = "0.1.0-SNAPSHOT"
 java { toolchain { languageVersion.set(JavaLanguageVersion.of(25)) } }
 repositories { mavenCentral(); mavenLocal() }
+
+val fatJarRuntime = configurations.create("fatJarRuntime") {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+    extendsFrom(configurations.getByName("implementation"), configurations.getByName("runtimeOnly"))
+}
 dependencies {
     implementation(project(":runtime:execution"))
+    implementation(project(":kernel:api"))
     implementation(project(":protocol:jupyter"))
     implementation(project(":transport:jupyter-zmq"))
     // Transitional launcher/dispatch bridge; migration is intentionally separate.
     implementation("org.dflib.jjava:jjava:1.0-a4")
-    runtimeOnly("tech.kayys.aljabr:aljabr-tensor:0.1.0-SNAPSHOT")
-    testImplementation("org.junit.jupiter:junit-jupiter")
+    // ML framework libraries are optional runtime extensions, not kernel prerequisites.
+    testImplementation("org.junit.jupiter:junit-jupiter:5.12.2")
     testImplementation("org.zeromq:jeromq:0.6.0")
-    testImplementation("tech.kayys.aljabr:aljabr-tensor:0.1.0-SNAPSHOT")
-    testImplementation("tech.kayys.aljabr:aljabr-core:0.1.0-SNAPSHOT")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.12.2")
 }
-tasks.test { useJUnitPlatform(); jvmArgs("--add-opens=jdk.jshell/jdk.jshell=ALL-UNNAMED") }
+tasks.test {
+    useJUnitPlatform()
+    jvmArgs("--add-opens=jdk.jshell/jdk.jshell=ALL-UNNAMED")
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+}
 tasks.jar {
     archiveBaseName.set("javaland-kernel")
     manifest { attributes("Main-Class" to "tech.kayys.javaland.kernel.jupyter.KernelLauncher",
         "Automatic-Module-Name" to "tech.kayys.javaland.jupyter.kernel") }
 }
-val fatJar by tasks.registering(Jar::class) {
+val fatJar = tasks.register<Jar>("fatJar") {
     group = "build"
     description = "Assemble a runnable standalone Javaland Jupyter kernel jar."
     archiveBaseName.set("javaland-kernel"); archiveClassifier.set("")
@@ -32,11 +44,11 @@ val fatJar by tasks.registering(Jar::class) {
     manifest { attributes("Main-Class" to "tech.kayys.javaland.kernel.jupyter.KernelLauncher",
         "Automatic-Module-Name" to "tech.kayys.javaland.jupyter.kernel") }
     from(sourceSets.main.get().output)
-    dependsOn(configurations.runtimeClasspath)
-    from({ configurations.runtimeClasspath.get().filter { it.name.endsWith(".jar") }.map { zipTree(it) } })
+    dependsOn(fatJarRuntime.buildDependencies)
+    from({ fatJarRuntime.filter { it.name.endsWith(".jar") }.map { zipTree(it) } })
 }
 
-val nativeFatJar by tasks.registering(Jar::class) {
+val nativeFatJar = tasks.register<Jar>("nativeFatJar") {
     group = "build"
     description = "Assemble a standalone jar using JavaLand's native Jupyter protocol launcher."
     archiveBaseName.set("javaland-kernel")
@@ -49,9 +61,9 @@ val nativeFatJar by tasks.registering(Jar::class) {
         )
     }
     from(sourceSets.main.get().output)
-    dependsOn(configurations.runtimeClasspath)
+    dependsOn(fatJarRuntime.buildDependencies)
     from({
-        configurations.runtimeClasspath.get()
+        fatJarRuntime
             .filter { it.name.endsWith(".jar") }
             .map { zipTree(it) }
     })
@@ -62,3 +74,5 @@ publishing {
     publications { create<MavenPublication>("mavenJava") { from(components["java"]) } }
     repositories { mavenLocal() }
 }
+
+

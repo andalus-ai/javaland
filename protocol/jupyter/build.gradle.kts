@@ -3,7 +3,7 @@ plugins {
     `maven-publish`
 }
 
-group = "tech.kayys.javaland"
+group = "tech.kayys.javaland.protocol"
 version = rootProject.version
 
 java {
@@ -38,6 +38,7 @@ publishing {
     publications {
         create<MavenPublication>("mavenJava") {
             from(components["java"])
+            artifactId = "jupyter-protocol"
         }
     }
     repositories {

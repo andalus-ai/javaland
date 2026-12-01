@@ -1,7 +1,6 @@
-package tech.kayys.javaland.jupyter;
+package tech.kayys.javaland.kernel.jupyter;
 
-final class NotebookStartupScripts {
-
+public final class NotebookStartupScripts {
     private static final String DEFAULT_STARTUP_SCRIPT = String.join("\n",
             "import java.awt.Color;",
             "import java.awt.image.BufferedImage;",
@@ -12,34 +11,17 @@ final class NotebookStartupScripts {
             "import java.util.Map;",
             "import java.nio.ByteBuffer;",
             "import java.nio.ByteOrder;",
-            "import tech.kayys.javaland.jupyter.NotebookAudioClip;",
-            "import tech.kayys.javaland.jupyter.NotebookLineChart;",
-            "import tech.kayys.javaland.ml.autograd.GradTensor;",
-            "import tech.kayys.javaland.ml.nn.layer.Linear;",
-            "import tech.kayys.javaland.ml.nn.layer.ReLU;",
-            "import tech.kayys.javaland.ml.nn.layer.Sequential;",
+            "import tech.kayys.javaland.kernel.jupyter.NotebookAudioClip;",
+            "import tech.kayys.javaland.kernel.jupyter.NotebookLineChart;",
             "",
             "String javalandHelp() {",
             "    return String.join(\"\\n\",",
-            "        \"Javaland notebook helpers:\",",
-            "        \"  - GradTensor.ones(2, 2)\",",
-            "        \"  - new Sequential(new Linear(2, 3), new ReLU())\",",
-            "        \"  - javalandTensorDemo()\",",
+            "        \"JavaLand notebook helpers:\",",
             "        \"  - javalandMetricsDemo()\",",
             "        \"  - javalandLossCurveDemo()\",",
             "        \"  - javalandImageDemo()\",",
-            "        \"  - javalandAudioDemo()\",",
-            "        \"  - javalandModelSummary()\",",
-            "        \"  - javalandModelDemo()\"",
+            "        \"  - javalandAudioDemo()\"",
             "    );",
-            "}",
-            "",
-            "GradTensor javalandTensorDemo() {",
-            "    return GradTensor.ones(2, 2);",
-            "}",
-            "",
-            "GradTensor javalandPreviewTensorDemo() {",
-            "    return GradTensor.of(new float[]{0f, 1f, 2f, 3f}, 2, 2);",
             "}",
             "",
             "List<Map<String, Object>> javalandMetricsDemo() {",
@@ -71,20 +53,6 @@ final class NotebookStartupScripts {
             "    return image;",
             "}",
             "",
-            "NotebookAudioClip javalandAudioDemo() {",
-            "    int sampleRate = 8000;",
-            "    double seconds = 0.25;",
-            "    int sampleCount = (int) (sampleRate * seconds);",
-            "    byte[] pcm = new byte[sampleCount * 2];",
-            "    for (int i = 0; i < sampleCount; i++) {",
-            "        double sample = Math.sin(2.0 * Math.PI * 440.0 * i / sampleRate);",
-            "        short value = (short) (sample * 12000);",
-            "        pcm[i * 2] = (byte) (value & 0xff);",
-            "        pcm[i * 2 + 1] = (byte) ((value >>> 8) & 0xff);",
-            "    }",
-            "    return NotebookAudioClip.ofWav(\"Demo Tone\", sampleRate, 1, javalandWrapWav(pcm, sampleRate, 1, 16));",
-            "}",
-            "",
             "byte[] javalandWrapWav(byte[] pcm, int sampleRate, int channels, int bitsPerSample) {",
             "    int byteRate = sampleRate * channels * bitsPerSample / 8;",
             "    int blockAlign = channels * bitsPerSample / 8;",
@@ -105,20 +73,24 @@ final class NotebookStartupScripts {
             "    buffer.put(pcm);",
             "    return buffer.array();",
             "}",
-            "",
-            "Sequential javalandModelDemo() {",
-            "    return new Sequential(new Linear(2, 3), new ReLU());",
-            "}",
-            "",
-            "String javalandModelSummary() {",
-            "    var model = javalandModelDemo();",
-            "    return \"Sequential(layers=\" + model.size() + \", parameters=\" + model.parameterCount() + \")\";",
+            "NotebookAudioClip javalandAudioDemo() {",
+            "    int sampleRate = 8000;",
+            "    double seconds = 0.25;",
+            "    int sampleCount = (int) (sampleRate * seconds);",
+            "    byte[] pcm = new byte[sampleCount * 2];",
+            "    for (int i = 0; i < sampleCount; i++) {",
+            "        double sample = Math.sin(2.0 * Math.PI * 440.0 * i / sampleRate);",
+            "        short value = (short) (sample * 12000);",
+            "        pcm[i * 2] = (byte) (value & 0xff);",
+            "        pcm[i * 2 + 1] = (byte) ((value >>> 8) & 0xff);",
+            "    }",
+            "    return NotebookAudioClip.ofWav(\"Demo Tone\", sampleRate, 1, javalandWrapWav(pcm, sampleRate, 1, 16));",
             "}");
 
     private NotebookStartupScripts() {
     }
 
-    static String defaultScript() {
+    public static String defaultScript() {
         return DEFAULT_STARTUP_SCRIPT;
     }
 }

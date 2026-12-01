@@ -4,18 +4,39 @@ JavaLand is a Java-first interactive development environment for Jupyter, JShell
 
 **Current status:** the existing javaland kernelspec is the compatibility path. A separate javaland-native kernelspec exercises the JavaLand-owned protocol, JeroMQ transport, coordinator, and message handler. The native path remains experimental until real frontend validation passes on supported environments.
 
+## One-command install
+
+On macOS or Linux, install the compatibility kernel and its prerequisites with:
+
+~~~bash
+curl -fsSL https://raw.githubusercontent.com/andalus-ai/javaland/main/scripts/install.sh | bash
+~~~
+
+The installer reuses JDK 25 and JupyterLab when available; otherwise it installs a user-local Temurin JDK and/or an isolated JupyterLab environment. Gradle is downloaded into the JavaLand user directory and its checksum is verified. See [installation](docs/installation.md) for platform requirements and options.
+
 ## Start here
 
 - [Architecture](docs/architecture.md) — module boundaries, architecture and sequence diagrams, compatibility/native paths.
+- [Extensions](docs/extensions.md) — ServiceLoader display providers and optional framework integration.
 - [Installation](docs/installation.md) — build artifacts, install both kernels, verify, troubleshoot, and run frontend smoke tests.
 - [Usage and examples](docs/usage-and-examples.md) — persistent Java cells, output, stdin, display, magics, dependencies.
 - [Jupyter kernel guide](kernel/jupyter/README.md) — implementation details and migration notes.
 
-## Architecture
+## Quick start
+
+From the repository root, build the compatibility and native artifacts:
+
+~~~bash
+./gradlew :kernel:jupyter:fatJar
+./gradlew :kernel:jupyter:nativeFatJar
+~~~
+
+Install the compatibility kernel:
 
 ~~~mermaid
 flowchart TB
   NB[Notebook frontend] --> K[Kernel adapter]
+  K --> API[Framework-neutral kernel API]
   K --> E[Persistent JShell execution]
   K --> D[Display and MIME publishing]
   K --> C[Completion and inspection]
@@ -27,6 +48,7 @@ flowchart TB
 | Gradle module | Responsibility |
 | --- | --- |
 | runtime:execution | Reusable persistent JDK JShell session API |
+| kernel:api | Framework-neutral public extension contracts |
 | protocol:jupyter | Connection configuration, message model, JSON codec, HMAC signatures |
 | transport:jupyter-zmq | JeroMQ sockets, channel polling, multipart framing, routing identities |
 | kernel:jupyter | Kernel adapters, coordination, notebook output, magics, launchers |
@@ -36,8 +58,8 @@ flowchart TB
 From the repository root, build the compatibility and native artifacts:
 
 ~~~bash
-./gradlew :kernel:jupyter:fatJar
-./gradlew :kernel:jupyter:nativeFatJar
+gradle :kernel:jupyter:fatJar
+gradle :kernel:jupyter:nativeFatJar
 ~~~
 
 Install the compatibility kernel:
@@ -80,10 +102,10 @@ These integrations are optional. A plain JavaLand kernel must remain useful with
 The repository targets JDK 25:
 
 ~~~bash
-./gradlew :runtime:execution:test
-./gradlew :protocol:jupyter:test
-./gradlew :transport:jupyter-zmq:test
-./gradlew :kernel:jupyter:test
+gradle :runtime:execution:test
+gradle :protocol:jupyter:test
+gradle :transport:jupyter-zmq:test
+gradle :kernel:jupyter:test
 ~~~
 
 See [AGENTS.md](AGENTS.md) for engineering principles and verification expectations.

@@ -73,7 +73,7 @@ class JavaLandKernelZeroMqInteropTest {
                         new JupyterMessageHeader("execute-stdin-1", "test", "session-real-kernel",
                                 Instant.now().toString(), "execute_request", "5.3"),
                         Map.of(), Map.of(),
-                        Map.of("code", "System.out.println(\\"cell stdout\\"); "
+                        Map.of("code", "System.out.println(\"cell stdout\"); "
                                         + "new java.util.Scanner(System.in).nextLine()",
                                 "silent", false, "store_history", true, "allow_stdin", true));
                 sendFrames(shell, multipartCodec.encode(new JupyterWireMessage(
