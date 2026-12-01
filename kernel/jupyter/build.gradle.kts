@@ -2,7 +2,7 @@ import org.gradle.api.file.DuplicatesStrategy
 
 plugins { `java-library`; `maven-publish` }
 group = "tech.kayys.javaland"
-version = "0.1.0-SNAPSHOT"
+version = rootProject.version
 java { toolchain { languageVersion.set(JavaLanguageVersion.of(25)) } }
 repositories { mavenCentral(); mavenLocal() }
 
@@ -71,7 +71,7 @@ val nativeFatJar = tasks.register<Jar>("nativeFatJar") {
 
 tasks.assemble { dependsOn(fatJar, nativeFatJar) }
 publishing {
-    publications { create<MavenPublication>("mavenJava") { from(components["java"]) } }
+    publications { create<MavenPublication>("mavenJava") {\n        from(components["java"])\n        artifactId = "kernel-jupyter"\n    } }
     repositories { mavenLocal() }
 }
 
