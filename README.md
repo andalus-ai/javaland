@@ -19,6 +19,7 @@ The installer reuses JDK 25 and JupyterLab when available; otherwise it installs
 - [Architecture](docs/architecture.md) — module boundaries, architecture and sequence diagrams, compatibility/native paths.
 - [Extensions](docs/extensions.md) — ServiceLoader display providers and optional framework integration.
 - [Installation](docs/installation.md) — build artifacts, install both kernels, verify, troubleshoot, and run frontend smoke tests.
+- [Releasing](docs/releasing.md) — version tags, GitHub Releases, and Maven package publishing.
 - [Usage and examples](docs/usage-and-examples.md) — persistent Java cells, output, stdin, display, magics, dependencies.
 - [Jupyter kernel guide](kernel/jupyter/README.md) — implementation details and migration notes.
 
