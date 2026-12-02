@@ -232,7 +232,27 @@ public final class JavaExecutionSession implements AutoCloseable {
             }
             remaining = completion.remaining();
         }
-        return lastValue;
+        return normalizeExpressionValue(lastValue);
+    }
+
+    /**
+     * JShell exposes expression results as display strings. String values are
+     * represented as quoted Java literals (for example, \"hello\"). Convert
+     * those literals back to their underlying text before exposing the runtime
+     * result to SDK and notebook adapters.
+     */
+    private Object normalizeExpressionValue(Object value) {
+        if (!(value instanceof String text) || text.length() < 2
+                || text.charAt(0) != '"' || text.charAt(text.length() - 1) != '"') {
+            return value;
+        }
+        try {
+            return text.substring(1, text.length() - 1).translateEscapes();
+        } catch (IllegalArgumentException malformedEscape) {
+            // Preserve JShell's original representation rather than corrupting
+            // a value if a future JDK changes its display escaping.
+            return value;
+        }
     }
 
     private boolean isExpressionValue(Snippet snippet) {
