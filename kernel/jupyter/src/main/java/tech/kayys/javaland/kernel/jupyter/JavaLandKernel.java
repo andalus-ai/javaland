@@ -377,8 +377,7 @@ public class JavaLandKernel extends BaseKernel {
             }
             NotebookDisplaySupport.addExtensionClasspath(session::addToClasspath);
             session.eval(NotebookStartupScripts.defaultScript());
-            String bridgeId = displayBridge.sessionId();
-            session.shell().eval("var notebookDisplay = tech.kayys.javaland.kernel.jupyter.NotebookDisplayBridge.attach(\"" + bridgeId + "\");");
+            session.shell().eval("var notebookDisplay = " + displayBridge.attachExpression() + ";");
             this.completer = new CompletionProvider(session.shell());
         } catch (Exception | LinkageError | java.util.ServiceConfigurationError failure) {
             session.close();
