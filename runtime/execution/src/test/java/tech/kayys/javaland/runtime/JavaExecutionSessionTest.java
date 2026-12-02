@@ -28,6 +28,15 @@ class JavaExecutionSessionTest {
     }
 
     @Test
+    void returnsStringExpressionsAsRawTextAndPreservesEscapes() throws Exception {
+        try (JavaExecutionSession session = JavaExecutionSession.create()) {
+            assertEquals("hello from JavaLand", session.eval("\"hello from JavaLand\""));
+            assertEquals("line one\\nline two", session.eval("\"line one\\\\nline two\""));
+            assertEquals("quote: \"", session.eval("\"quote: \\\"\""));
+        }
+    }
+
+    @Test
     void evaluatesMultipleSnippetsInOneSubmission() throws Exception {
         try (JavaExecutionSession session = JavaExecutionSession.create()) {
             assertEquals("42", session.eval("int base = 40;\nbase + 2"));
