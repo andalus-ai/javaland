@@ -143,9 +143,11 @@ public final class JavaExecutionSession implements AutoCloseable {
             return entries;
         }
 
-        // JShell's documentation lookup treats the cursor as a position within the
-        // identifier. Editors commonly report the position immediately after it.
-        return documentationAt(source, cursor - 1, includeJavadoc);
+        // JShell exposes method documentation in invocation context. Editors usually
+        // request inspection on the bare method name, so synthesize the opening
+        // parenthesis in the analysis-only source while preserving the user's input.
+        String invocation = source.substring(0, cursor) + "(" + source.substring(cursor);
+        return documentationAt(invocation, cursor + 1, includeJavadoc);
     }
 
     private List<InspectionEntry> documentationAt(
