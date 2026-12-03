@@ -378,7 +378,7 @@ public class JavaLandKernel extends BaseKernel {
             NotebookDisplaySupport.addExtensionClasspath(session::addToClasspath);
             session.eval(NotebookStartupScripts.defaultScript());
             session.shell().eval("var notebookDisplay = " + displayBridge.attachExpression() + ";");
-            this.completer = new CompletionProvider(session.shell());
+            this.completer = new CompletionProvider(session);
         } catch (Exception | LinkageError | java.util.ServiceConfigurationError failure) {
             session.close();
             throw new IllegalStateException("Unable to initialize JavaLand notebook session", failure);
