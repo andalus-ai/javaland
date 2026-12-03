@@ -115,13 +115,17 @@ public final class JavaExecutionSession implements AutoCloseable {
             throw new IllegalArgumentException("cursor must be between 0 and source length");
         }
         int[] anchor = new int[1];
-        List<String> matches = shell.sourceCodeAnalysis()
-                .completionSuggestions(source, cursor, anchor)
-                .stream()
-                .map(SourceCodeAnalysis.Suggestion::continuation)
+        List<SourceCodeAnalysis.Suggestion> suggestions = shell.sourceCodeAnalysis()
+                .completionSuggestions(source, cursor, anchor);
+        int cursorStart = Math.max(0, Math.min(anchor[0], cursor));
+        String typedPrefix = source.substring(cursorStart, cursor);
+        List<String> matches = suggestions.stream()
+                .map(suggestion -> typedPrefix + suggestion.continuation())
                 .distinct()
+                .sorted()
+                .limit(100)
                 .toList();
-        return new CompletionResult(anchor[0], matches);
+        return new CompletionResult(cursorStart, matches);
     }
 
     /**
@@ -135,6 +139,19 @@ public final class JavaExecutionSession implements AutoCloseable {
         if (cursor < 0 || cursor > source.length()) {
             throw new IllegalArgumentException("cursor must be between 0 and source length");
         }
+        List<InspectionEntry> entries = documentationAt(source, cursor, includeJavadoc);
+        if (!entries.isEmpty() || cursor == 0
+                || !Character.isJavaIdentifierPart(source.charAt(cursor - 1))) {
+            return entries;
+        }
+
+        // JShell's documentation lookup treats the cursor as a position within the
+        // identifier. Editors commonly report the position immediately after it.
+        return documentationAt(source, cursor - 1, includeJavadoc);
+    }
+
+    private List<InspectionEntry> documentationAt(
+            String source, int cursor, boolean includeJavadoc) {
         return shell.sourceCodeAnalysis()
                 .documentation(source, cursor, includeJavadoc)
                 .stream()
