@@ -94,7 +94,7 @@ class JavaLandKernelMessageHandlerTest {
                     "store_history", false)));
 
             var completion = handler.handle(inbound("complete_request",
-                    Map.of("code", "javaLandAdapterP", "cursor_pos", 17))).getFirst();
+                    Map.of("code", "javaLandAdapterP", "cursor_pos", "javaLandAdapterP".length()))).getFirst();
             assertEquals("complete_reply", completion.message().header().messageType());
             assertEquals("ok", completion.message().content().get("status"));
             assertTrue(((List<?>) completion.message().content().get("matches"))
