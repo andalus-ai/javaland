@@ -432,8 +432,20 @@ public class JavaLandKernel extends BaseKernel {
     }
 
     private DisplayData renderClasspath() {
-        List<String> nonBlankEntries = classpathEntries(dynamicClasspathEntries);
-        return displayPreview(classpathPreview(nonBlankEntries));
+        List<String> entries = new java.util.ArrayList<>(classpathEntries(dynamicClasspathEntries));
+        var codeSource = JavaLandKernel.class.getProtectionDomain().getCodeSource();
+        if (codeSource != null) {
+            try {
+                String kernelLocation = Path.of(codeSource.getLocation().toURI())
+                        .toAbsolutePath().normalize().toString();
+                if (!entries.contains(kernelLocation)) {
+                    entries.add(kernelLocation);
+                }
+            } catch (java.net.URISyntaxException failure) {
+                throw new IllegalStateException("Unable to resolve the JavaLand kernel code source", failure);
+            }
+        }
+        return displayPreview(classpathPreview(entries));
     }
 
     private DisplayData renderDeps() {

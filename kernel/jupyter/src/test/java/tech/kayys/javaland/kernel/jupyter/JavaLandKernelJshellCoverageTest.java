@@ -135,7 +135,9 @@ class JavaLandKernelJshellCoverageTest {
         DisplayData result = kernel.eval("%classpath");
 
         assertTrue(result.getData(MIMEType.TEXT_PLAIN).toString().contains("Classpath(entries="));
-        assertTrue(result.getData(MIMEType.TEXT_PLAIN).toString().contains("javaland-jupyter-kernel"));
+        String kernelLocation = Path.of(JavaLandKernel.class.getProtectionDomain().getCodeSource().getLocation().toURI())
+                .toAbsolutePath().normalize().toString();
+        assertTrue(result.getData(MIMEType.TEXT_PLAIN).toString().contains(kernelLocation));
         assertTrue(result.hasDataForType(MIMEType.TEXT_HTML));
         assertTrue(result.getData(MIMEType.TEXT_HTML).toString().contains("<ul"));
     }
