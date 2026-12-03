@@ -222,13 +222,7 @@ public class JavaLandKernel extends BaseKernel {
                 if (magic != null) {
                     display = magic;
                 } else {
-                    Object value = session.eval(code);
-                    if (value == null) {
-                        display = DisplayData.EMPTY;
-                    } else {
-                        DisplayData rich = NotebookDisplaySupport.render(value, candidate -> TensorDisplay.render(candidate, getRenderer()));
-                        display = rich != null ? rich : new DisplayData(value.toString());
-                    }
+                    display = renderExpression(code);
                 }
                 return new NotebookExecutionResult(display,
                         capture.stdoutText(), capture.stderrText(), null, displayBridge.drainEvents());
@@ -395,13 +389,53 @@ public class JavaLandKernel extends BaseKernel {
         return displayPreview(resetPreview());
     }
 
+    /**
+     * Uses the JShell-side display bridge for a single expression so rich values
+     * are rendered before the execution engine converts them to display strings.
+     * Multi-snippet cells retain the ordinary JShell evaluation path.
+     */
+    private DisplayData renderExpression(String source) throws Exception {
+        Object displayId = session.evalExpression(source, "notebookDisplay");
+        if (displayId != null) {
+            DisplayData bridged = displayDataFromEvents(displayBridge.drainEvents());
+            return bridged == null ? new DisplayData(displayId.toString()) : bridged;
+        }
+
+        Object value = session.eval(source);
+        if (value == null) {
+            return DisplayData.EMPTY;
+        }
+        DisplayData rich = NotebookDisplaySupport.render(
+                value, candidate -> TensorDisplay.render(candidate, getRenderer()));
+        return rich != null ? rich : new DisplayData(value.toString());
+    }
+
+    private DisplayData displayDataFromEvents(List<NotebookDisplayEvent> events) {
+        for (int index = events.size() - 1; index >= 0; index--) {
+            NotebookDisplayEvent event = events.get(index);
+            if (event.type() != NotebookDisplayEvent.Type.DISPLAY
+                    && event.type() != NotebookDisplayEvent.Type.UPDATE) {
+                continue;
+            }
+            Object plain = event.data().get("text/plain");
+            DisplayData display = new DisplayData(plain == null ? "" : plain.toString());
+            event.data().forEach((mimeType, payload) -> {
+                if (!"text/plain".equals(mimeType)) {
+                    display.putData(mimeType, payload);
+                }
+            });
+            return display;
+        }
+        return null;
+    }
+
     private DisplayData renderTimedEval(String expr) throws Exception {
         long started = System.nanoTime();
-        Object result = session.eval(expr);
+        DisplayData rich = renderExpression(expr);
         double elapsedMs = (System.nanoTime() - started) / 1_000_000.0;
         String timing = String.format(java.util.Locale.ROOT, "elapsedMs=%.3f", elapsedMs);
 
-        DisplayData rich = NotebookDisplaySupport.render(result, candidate -> TensorDisplay.render(candidate, getRenderer()));
+        Object result = rich == null ? null : rich.getData(MIMEType.TEXT_PLAIN);
         return timedResultDisplay(timing, result, rich);
     }
 
@@ -419,7 +453,7 @@ public class JavaLandKernel extends BaseKernel {
         Object lastResult = null;
         for (int i = 0; i < options.runs(); i++) {
             long started = System.nanoTime();
-            lastResult = session.eval(options.expression());
+            lastResult = renderExpression(options.expression());
             double elapsedMs = (System.nanoTime() - started) / 1_000_000.0;
             minMs = Math.min(minMs, elapsedMs);
             maxMs = Math.max(maxMs, elapsedMs);
@@ -427,8 +461,9 @@ public class JavaLandKernel extends BaseKernel {
         }
         double avgMs = totalMs / options.runs();
         String summary = String.format(Locale.ROOT, "runs=%d avgMs=%.3f minMs=%.3f maxMs=%.3f", options.runs(), avgMs, minMs, maxMs);
-        DisplayData rich = NotebookDisplaySupport.render(lastResult, candidate -> TensorDisplay.render(candidate, getRenderer()));
-        return timedResultDisplay(summary, lastResult, rich);
+        DisplayData rich = (DisplayData) lastResult;
+        Object result = rich == null ? null : rich.getData(MIMEType.TEXT_PLAIN);
+        return timedResultDisplay(summary, result, rich);
     }
 
     private DisplayData renderClasspath() {
