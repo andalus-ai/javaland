@@ -12,10 +12,11 @@ class JupyterMimeBundleTest {
     void extractsBinaryMimeValuesIntoOrderedBuffersAndPaths() {
         byte[] png = new byte[] {(byte) 0x89, 0x50, 0x4e, 0x47};
         byte[] wav = new byte[] {0x52, 0x49, 0x46, 0x46};
-        var bundle = JupyterMimeBundle.from(Map.of(
-                "text/plain", "preview",
-                "image/png", png,
-                "audio/wav", ByteBuffer.wrap(wav)));
+        Map<String, Object> source = new java.util.LinkedHashMap<>();
+        source.put("text/plain", "preview");
+        source.put("image/png", png);
+        source.put("audio/wav", ByteBuffer.wrap(wav));
+        var bundle = JupyterMimeBundle.from(source);
 
         assertEquals(Map.of("text/plain", "preview"), bundle.data());
         assertEquals(java.util.List.of(
