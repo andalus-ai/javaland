@@ -268,7 +268,11 @@ public class JavaLandKernel extends BaseKernel {
     }
 
     @Override
-    public String isComplete(String code) { return session.isComplete(code); }
+    public String isComplete(String code) {
+        return "complete".equals(session.isComplete(code))
+                ? org.dflib.jjava.jupyter.kernel.JavaKernel.completeCodeSignifier()
+                : "";
+    }
 
     @Override
     public void interrupt() { session.interrupt(); }
@@ -378,7 +382,7 @@ public class JavaLandKernel extends BaseKernel {
             NotebookDisplaySupport.addExtensionClasspath(session::addToClasspath);
             session.eval(NotebookStartupScripts.defaultScript());
             session.shell().eval("var notebookDisplay = " + displayBridge.attachExpression() + ";");
-            this.completer = new CompletionProvider(session.shell());
+            this.completer = new CompletionProvider(session);
         } catch (Exception | LinkageError | java.util.ServiceConfigurationError failure) {
             session.close();
             throw new IllegalStateException("Unable to initialize JavaLand notebook session", failure);

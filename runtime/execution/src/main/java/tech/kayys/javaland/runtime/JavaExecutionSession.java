@@ -120,8 +120,10 @@ public final class JavaExecutionSession implements AutoCloseable {
                 .stream()
                 .map(SourceCodeAnalysis.Suggestion::continuation)
                 .distinct()
+                .sorted()
+                .limit(100)
                 .toList();
-        return new CompletionResult(anchor[0], matches);
+        return new CompletionResult(Math.max(0, Math.min(anchor[0], cursor)), matches);
     }
 
     /**
@@ -135,6 +137,21 @@ public final class JavaExecutionSession implements AutoCloseable {
         if (cursor < 0 || cursor > source.length()) {
             throw new IllegalArgumentException("cursor must be between 0 and source length");
         }
+        List<InspectionEntry> entries = documentationAt(source, cursor, includeJavadoc);
+        if (!entries.isEmpty() || cursor == 0
+                || !Character.isJavaIdentifierPart(source.charAt(cursor - 1))) {
+            return entries;
+        }
+
+        // JShell exposes method documentation in invocation context. Editors usually
+        // request inspection on the bare method name, so synthesize the opening
+        // parenthesis in the analysis-only source while preserving the user's input.
+        String invocation = source.substring(0, cursor) + "(" + source.substring(cursor);
+        return documentationAt(invocation, cursor + 1, includeJavadoc);
+    }
+
+    private List<InspectionEntry> documentationAt(
+            String source, int cursor, boolean includeJavadoc) {
         return shell.sourceCodeAnalysis()
                 .documentation(source, cursor, includeJavadoc)
                 .stream()

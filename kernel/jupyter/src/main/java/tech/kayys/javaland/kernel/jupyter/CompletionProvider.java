@@ -1,35 +1,26 @@
 package tech.kayys.javaland.kernel.jupyter;
 
-import jdk.jshell.JShell;
 import org.dflib.jjava.jupyter.kernel.ReplacementOptions;
+import tech.kayys.javaland.runtime.JavaExecutionSession;
 
-import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Objects;
 
 /**
- * Code completion backed by JShell's built-in completion engine,
- * augmented with optional library method hints.
+ * Adapts the protocol-neutral execution session's completion result to the
+ * Jupyter kernel API.
  */
-public class CompletionProvider {
+public final class CompletionProvider {
 
-    private final JShell shell;
+    private final JavaExecutionSession session;
 
-    public CompletionProvider(JShell shell) {
-        this.shell = shell;
+    public CompletionProvider(JavaExecutionSession session) {
+        this.session = Objects.requireNonNull(session, "session must not be null");
     }
 
     public ReplacementOptions complete(String code, int cursor) {
-        int[] anchor = new int[1];
-        List<String> suggestions = shell.sourceCodeAnalysis()
-                .completionSuggestions(code, cursor, anchor)
-                .stream()
-                .map(s -> s.continuation())
-                .distinct()
-                .sorted()
-                .limit(100)
-                .collect(Collectors.toList());
-
-        return suggestions.isEmpty() ? null
-                : new ReplacementOptions(suggestions, anchor[0], cursor);
+        JavaExecutionSession.CompletionResult result = session.complete(code, cursor);
+        return result.matches().isEmpty()
+                ? null
+                : new ReplacementOptions(result.matches(), result.cursorStart(), cursor);
     }
 }

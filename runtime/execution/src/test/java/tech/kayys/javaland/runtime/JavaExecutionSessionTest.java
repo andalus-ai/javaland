@@ -178,6 +178,16 @@ class JavaExecutionSessionTest {
     }
 
     @Test
+    void inspectionAcceptsCursorImmediatelyAfterIdentifier() throws Exception {
+        try (JavaExecutionSession session = JavaExecutionSession.create()) {
+            var entries = session.inspect("new String().substring", "new String().substring".length(), false);
+
+            assertFalse(entries.isEmpty());
+            assertTrue(entries.stream().anyMatch(entry -> entry.signature().contains("substring")));
+        }
+    }
+
+    @Test
     void closeIsIdempotentAndRejectsFurtherUse() {
         JavaExecutionSession session = JavaExecutionSession.create();
         session.close();
