@@ -289,7 +289,7 @@ class JavaLandKernelMessageHandlerTest {
 
             var search = handler.handle(inbound("history_request", Map.of(
                     "hist_access_type", "search",
-                    "pattern", "System\\\\.out",
+                    "pattern", "System\\.out",
                     "unique", true))).getFirst();
             assertEquals(List.of(
                     List.of(0, 1, "System.out.println(1);"),
