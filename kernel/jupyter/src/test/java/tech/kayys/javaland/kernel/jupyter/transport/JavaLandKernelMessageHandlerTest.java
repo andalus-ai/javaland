@@ -114,7 +114,7 @@ class JavaLandKernelMessageHandlerTest {
     void inspectRequestReturnsJshellDocumentationWithoutExecutingCode() throws Exception {
         try (var handler = new JavaLandKernelMessageHandler(new JavaLandKernel())) {
             var found = handler.handle(inbound("inspect_request", Map.of(
-                    "code", "String.substring", "cursor_pos", "String.substring".length(),
+                    "code", "new String().substring", "cursor_pos", "new String().substring".length(),
                     "detail_level", 0))).getFirst();
 
             assertEquals("inspect_reply", found.message().header().messageType());
