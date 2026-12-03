@@ -115,17 +115,15 @@ public final class JavaExecutionSession implements AutoCloseable {
             throw new IllegalArgumentException("cursor must be between 0 and source length");
         }
         int[] anchor = new int[1];
-        List<SourceCodeAnalysis.Suggestion> suggestions = shell.sourceCodeAnalysis()
-                .completionSuggestions(source, cursor, anchor);
-        int cursorStart = Math.max(0, Math.min(anchor[0], cursor));
-        String typedPrefix = source.substring(cursorStart, cursor);
-        List<String> matches = suggestions.stream()
-                .map(suggestion -> typedPrefix + suggestion.continuation())
+        List<String> matches = shell.sourceCodeAnalysis()
+                .completionSuggestions(source, cursor, anchor)
+                .stream()
+                .map(SourceCodeAnalysis.Suggestion::continuation)
                 .distinct()
                 .sorted()
                 .limit(100)
                 .toList();
-        return new CompletionResult(cursorStart, matches);
+        return new CompletionResult(Math.max(0, Math.min(anchor[0], cursor)), matches);
     }
 
     /**
