@@ -269,9 +269,7 @@ public class JavaLandKernel extends BaseKernel {
 
     @Override
     public String isComplete(String code) {
-        return "complete".equals(session.isComplete(code))
-                ? org.dflib.jjava.jupyter.kernel.JavaKernel.completeCodeSignifier()
-                : "";
+        return "complete".equals(session.isComplete(code)) ? IS_COMPLETE_YES : "";
     }
 
     @Override
