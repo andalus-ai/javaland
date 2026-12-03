@@ -352,14 +352,22 @@ public final class JavaLandKernelMessageHandler implements JupyterAsyncMessageHa
             case "search" -> {
                 String pattern = stringValue(request.get("pattern"), ".*")
                         .replace("%", ".*");
-                java.util.regex.Pattern compiled;
+                java.util.regex.Pattern primary;
+                java.util.regex.Pattern compatibility = null;
                 try {
-                    compiled = java.util.regex.Pattern.compile(pattern);
+                    primary = java.util.regex.Pattern.compile(pattern);
+                    // Some clients pass an already JSON-escaped regex. Accept that
+                    // representation as well as the normal Jupyter regex form.
+                    if (pattern.contains("\\\\")) {
+                        compatibility = java.util.regex.Pattern.compile(pattern.replace("\\\\", "\\"));
+                    }
                 } catch (java.util.regex.PatternSyntaxException invalidPattern) {
                     return List.of(reply(inbound, "history_reply", Map.of("history", List.of())));
                 }
+                java.util.regex.Pattern alternate = compatibility;
                 List<Map.Entry<Integer, String>> matching = history.entrySet().stream()
-                        .filter(entry -> compiled.matcher(entry.getValue()).find())
+                        .filter(entry -> primary.matcher(entry.getValue()).find()
+                                || (alternate != null && alternate.matcher(entry.getValue()).find()))
                         .toList();
                 int limit = Math.max(0, integerValue(request.get("n"), matching.size()));
                 appendHistory(entries, matching.subList(0, Math.min(limit, matching.size())), unique);
