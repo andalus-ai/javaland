@@ -4,6 +4,7 @@ import jdk.jshell.JShell;
 import jdk.jshell.Snippet;
 import jdk.jshell.SnippetEvent;
 import jdk.jshell.SourceCodeAnalysis;
+import jdk.jshell.VarSnippet;
 
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -113,7 +114,9 @@ public final class JavaExecutionSession implements AutoCloseable {
         }
 
         List<Snippet> snippets = shell.sourceCodeAnalysis().sourceToSnippets(source);
-        if (snippets.size() != 1 || snippets.getFirst().kind() != Snippet.Kind.EXPRESSION) {
+        if (snippets.size() != 1
+                || !(snippets.getFirst() instanceof VarSnippet variable)
+                || variable.subKind() != Snippet.SubKind.TEMP_VAR_EXPRESSION_SUBKIND) {
             return null;
         }
 
