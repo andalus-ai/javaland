@@ -293,7 +293,7 @@ public class JavaLandKernel extends BaseKernel {
 
     @Override
     public List<LanguageInfo.Help> getHelpLinks() {
-        return List.of(new LanguageInfo.Help("JavaLand", "https://github.com/andalus-ai/javaland"));
+        return List.of(new LanguageInfo.Help("JavaLand Docs", "https://javaland-ai.github.io/docs/"));
     }
 
     private DisplayData evalMagic(String code) throws Exception {
