@@ -178,6 +178,28 @@ class JavaExecutionSessionTest {
     }
 
     @Test
+    void completionReturnsFullReplacementCandidatesForTheJupyterRange() throws Exception {
+        try (JavaExecutionSession session = JavaExecutionSession.create()) {
+            session.eval("void greetJavaLand() {}");
+
+            JavaExecutionSession.CompletionResult result = session.complete("greetJ", 6);
+
+            assertEquals(0, result.cursorStart());
+            assertTrue(result.matches().contains("greetJavaLand"));
+        }
+    }
+
+    @Test
+    void inspectionAcceptsCursorImmediatelyAfterIdentifier() throws Exception {
+        try (JavaExecutionSession session = JavaExecutionSession.create()) {
+            var entries = session.inspect("String.substring", "String.substring".length(), false);
+
+            assertFalse(entries.isEmpty());
+            assertTrue(entries.stream().anyMatch(entry -> entry.signature().contains("substring")));
+        }
+    }
+
+    @Test
     void closeIsIdempotentAndRejectsFurtherUse() {
         JavaExecutionSession session = JavaExecutionSession.create();
         session.close();
