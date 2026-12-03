@@ -20,6 +20,10 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.function.Supplier;
+
+import org.dflib.jjava.jupyter.kernel.display.DisplayData;
+import org.dflib.jjava.jupyter.kernel.display.mime.MIMEType;
 
 /**
  * Java-facing display API injected into a persistent notebook JShell session.
@@ -129,6 +133,42 @@ public final class NotebookDisplayBridge implements AutoCloseable {
 
     /** Publishes a plain-text representation of a Java value. */
     public String display(Object value) { return display(Map.of("text/plain", String.valueOf(value))); }
+
+    /**
+     * Evaluates and renders a value inside the JShell execution process, before
+     * JShell converts the expression result to a String.
+     */
+    public String displayValue(Supplier<?> valueSupplier) {
+        Objects.requireNonNull(valueSupplier, "valueSupplier must not be null");
+        Object value = valueSupplier.get();
+        DisplayData rendered = NotebookDisplaySupport.render(
+                value, candidate -> tech.kayys.javaland.jupyter.TensorDisplay.render(candidate, null));
+        if (rendered == null) {
+            return display(value);
+        }
+
+        Map<String, Object> bundle = new LinkedHashMap<>();
+        Object plain = rendered.getData(MIMEType.TEXT_PLAIN);
+        bundle.put("text/plain", plain == null ? String.valueOf(value) : plain);
+        addMimeData(rendered, bundle, "text/html");
+        addMimeData(rendered, bundle, "image/png");
+        addMimeData(rendered, bundle, "audio/wav");
+        return display(bundle);
+    }
+
+    private static void addMimeData(DisplayData rendered, Map<String, Object> bundle, String mimeType) {
+        try {
+            MIMEType type = MIMEType.parse(mimeType);
+            if (rendered.hasDataForType(type)) {
+                Object payload = rendered.getData(type);
+                if (payload != null) {
+                    bundle.put(mimeType, payload);
+                }
+            }
+        } catch (Exception ignored) {
+            // A renderer may not support every optional MIME type.
+        }
+    }
 
     /** Updates a display previously created in this kernel session. */
     public void update(String id, Map<String, ?> data) { update(id, data, Map.of()); }

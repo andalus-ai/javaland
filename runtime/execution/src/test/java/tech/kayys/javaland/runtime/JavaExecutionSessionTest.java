@@ -10,6 +10,19 @@ class JavaExecutionSessionTest {
     };
 
     @Test
+    void evaluatesOnlyTemporaryExpressionSnippetsThroughDisplayReceiver() throws Exception {
+        try (JavaExecutionSession session = JavaExecutionSession.create()) {
+            session.eval("class DisplayProbe { Object displayValue(java.util.function.Supplier<?> value) { return value.get(); } }");
+            session.eval("var displayProbe = new DisplayProbe();");
+
+            assertEquals("42", session.evalExpression("40 + 2", "displayProbe"));
+            assertEquals("42", session.evalExpression("40 + 2;", "displayProbe"));
+            assertNull(session.evalExpression("int declaredValue = 7;", "displayProbe"));
+            assertEquals("7", session.eval("declaredValue"));
+        }
+    }
+
+    @Test
     void evaluatesExpressionsAndRetainsDeclarationsAcrossCells() throws Exception {
         try (JavaExecutionSession session = JavaExecutionSession.create()) {
             assertNull(session.eval("int answer = 40;"));
