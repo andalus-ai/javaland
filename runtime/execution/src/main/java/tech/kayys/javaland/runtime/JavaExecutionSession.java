@@ -94,6 +94,39 @@ public final class JavaExecutionSession implements AutoCloseable {
         return evaluateSource(source);
     }
 
+    /**
+     * Evaluates a single Java expression through a caller-provided display receiver.
+     *
+     * <p>The expression itself executes in JShell's execution process, allowing the
+     * receiver to render the original Java object before JShell reduces its result
+     * to a display string. Non-expression cells are left untouched and return null.</p>
+     *
+     * @param source one Java expression
+     * @param displayReceiver JShell variable exposing {@code displayValue(Supplier)}
+     * @return the receiver's result, or null when the source is not one expression
+     */
+    public synchronized Object evalExpression(String source, String displayReceiver) throws Exception {
+        ensureOpen();
+        Objects.requireNonNull(source, "source must not be null");
+        if (displayReceiver == null || displayReceiver.isBlank()) {
+            throw new IllegalArgumentException("displayReceiver must not be blank");
+        }
+
+        List<Snippet> snippets = shell.sourceCodeAnalysis().sourceToSnippets(source);
+        if (snippets.size() != 1 || snippets.getFirst().kind() != Snippet.Kind.EXPRESSION) {
+            return null;
+        }
+
+        String expression = snippets.getFirst().source().strip();
+        if (expression.endsWith(";")) {
+            expression = expression.substring(0, expression.length() - 1).stripTrailing();
+        }
+        if (expression.isBlank()) {
+            return null;
+        }
+        return evaluateSource(displayReceiver + ".displayValue(() -> (" + expression + "));");
+    }
+
     /** Returns the Jupyter completeness token for the supplied source. */
     public synchronized String isComplete(String source) {
         ensureOpen();
