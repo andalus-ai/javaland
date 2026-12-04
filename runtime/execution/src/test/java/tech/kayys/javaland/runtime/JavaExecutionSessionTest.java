@@ -18,6 +18,7 @@ class JavaExecutionSessionTest {
             assertEquals("42", session.evalExpression("40 + 2", "displayProbe"));
             assertEquals("42", session.evalExpression("40 + 2;", "displayProbe"));
             assertNull(session.evalExpression("int declaredValue = 7;", "displayProbe"));
+            assertNull(session.eval("int declaredValue = 7;"));
             assertEquals("7", session.eval("declaredValue"));
         }
     }
