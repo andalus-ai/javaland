@@ -142,7 +142,7 @@ public final class NotebookDisplayBridge implements AutoCloseable {
         Objects.requireNonNull(valueSupplier, "valueSupplier must not be null");
         Object value = valueSupplier.get();
         DisplayData rendered = NotebookDisplaySupport.render(
-                value, candidate -> tech.kayys.javaland.jupyter.TensorDisplay.render(candidate, null));
+                value, candidate -> TensorDisplay.render(candidate, null));
         if (rendered == null) {
             return display(value);
         }
