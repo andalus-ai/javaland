@@ -83,7 +83,8 @@ class JavaLandKernelZeroMqInteropTest {
                 JupyterMessage inputRequest = messageCodec.decode(inputWire.message(), config);
                 assertEquals("input_request", inputRequest.header().messageType());
                 assertEquals("execute-stdin-1", inputRequest.parentHeader().get("msg_id"));
-                assertEquals(1, inputWire.identities().size());
+                assertTrue(inputWire.identities().isEmpty(),
+                        "DEALER consumes the ROUTER routing envelope; it is not part of the Jupyter payload");
 
                 JupyterMessage inputReply = new JupyterMessage(
                         new JupyterMessageHeader("input-reply-1", "test", "session-real-kernel",
