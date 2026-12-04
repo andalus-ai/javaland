@@ -150,15 +150,15 @@ public final class NotebookDisplayBridge implements AutoCloseable {
         Map<String, Object> bundle = new LinkedHashMap<>();
         Object plain = rendered.getData(MIMEType.TEXT_PLAIN);
         bundle.put("text/plain", plain == null ? String.valueOf(value) : plain);
-        addMimeData(rendered, bundle, "text/html");
-        addMimeData(rendered, bundle, "image/png");
-        addMimeData(rendered, bundle, "audio/wav");
+        addMimeData(rendered, bundle, "text/html", MIMEType.TEXT_HTML);
+        addMimeData(rendered, bundle, "image/png", MIMEType.IMAGE_PNG);
+        addMimeData(rendered, bundle, "audio/wav", MIMEType.parse("audio/wav"));
         return display(bundle);
     }
 
-    private static void addMimeData(DisplayData rendered, Map<String, Object> bundle, String mimeType) {
+    private static void addMimeData(
+            DisplayData rendered, Map<String, Object> bundle, String mimeType, MIMEType type) {
         try {
-            MIMEType type = MIMEType.parse(mimeType);
             if (rendered.hasDataForType(type)) {
                 Object payload = rendered.getData(type);
                 if (payload != null) {
