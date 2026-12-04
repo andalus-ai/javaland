@@ -146,6 +146,8 @@ import tech.kayys.javaland.kernel.jupyter.NotebookTableMagicOptions.SortOptions;
 import tech.kayys.javaland.kernel.jupyter.NotebookTableMagicOptions.TableOptions;
 import tech.kayys.javaland.kernel.jupyter.NotebookTableMagicOptions.ValueCountsOptions;
 
+import tech.kayys.javaland.kernel.api.display.NotebookDisplayRegistry;
+
 import org.dflib.jjava.jupyter.kernel.BaseKernel;
 import org.dflib.jjava.jupyter.kernel.LanguageInfo;
 import org.dflib.jjava.jupyter.kernel.ReplacementOptions;
@@ -375,6 +377,7 @@ public class JavaLandKernel extends BaseKernel {
             // bridge invokes JJava's DisplayData API there, so its defining artifact
             // must be visible to that process as well as to the host kernel.
             addExecutionClasspath(DisplayData.class);
+            addExecutionClasspath(NotebookDisplayRegistry.class);
             NotebookDisplaySupport.addExtensionClasspath(session::addToClasspath);
             session.eval(NotebookStartupScripts.defaultScript());
             session.shell().eval("var notebookDisplay = " + displayBridge.attachExpression() + ";");
