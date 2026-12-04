@@ -114,9 +114,10 @@ class JupyterExecutionMessageHandlerTest {
 
     @Test
     void controlInterruptStopsConcurrentShellExecutionAndReturnsToIdle() throws Exception {
-        String marker = "javaland.jupyter.handler.interrupt.started";
-        System.clearProperty(marker);
-        try (var handler = new JupyterExecutionMessageHandler(JavaExecutionSession.create())) {
+        String marker = "JAVALAND_INTERRUPT_SNIPPET_STARTED";
+        java.io.ByteArrayOutputStream snippetOutput = new java.io.ByteArrayOutputStream();
+        try (var handler = new JupyterExecutionMessageHandler(
+                JavaExecutionSession.create(System.in, snippetOutput, new java.io.ByteArrayOutputStream()))) {
             java.util.concurrent.atomic.AtomicReference<List<JupyterOutboundMessage>> shellResponses =
                     new java.util.concurrent.atomic.AtomicReference<>();
             java.util.concurrent.atomic.AtomicReference<Throwable> shellFailure =
@@ -140,11 +141,11 @@ class JupyterExecutionMessageHandlerTest {
 
             long deadline = System.nanoTime()
                     + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
-            while (!"true".equals(System.getProperty(marker))
+            while (!snippetOutput.toString(java.nio.charset.StandardCharsets.UTF_8).contains(marker)
                     && System.nanoTime() < deadline && shellWorker.isAlive()) {
                 Thread.sleep(10);
             }
-            assertEquals("true", System.getProperty(marker),
+            assertTrue(snippetOutput.toString(java.nio.charset.StandardCharsets.UTF_8).contains(marker),
                     "the Shell request should reach its long-running snippet");
 
             var controlResponses = handler.handle(inbound(JupyterZmqChannel.CONTROL,
@@ -171,8 +172,6 @@ class JupyterExecutionMessageHandlerTest {
                     .findFirst().orElseThrow();
             assertEquals("42", ((Map<?, ?>) result.message().content().get("data"))
                     .get("text/plain"));
-        } finally {
-            System.clearProperty(marker);
         }
     }
 
