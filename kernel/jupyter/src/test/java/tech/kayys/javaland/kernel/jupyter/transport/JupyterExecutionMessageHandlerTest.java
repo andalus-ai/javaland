@@ -127,8 +127,8 @@ class JupyterExecutionMessageHandlerTest {
             Thread shellWorker = new Thread(() -> {
                 try {
                     shellResponses.set(handler.handle(inbound("execute_request", Map.of(
-                            "code", "System.setProperty(\"" + marker
-                                    + "\", \"true\"); while (true) { Thread.yield(); }",
+                            "code", "System.out.println(\"" + marker
+                                    + "\"); while (true) { Thread.yield(); }",
                             "silent", false, "store_history", true))));
                 } catch (Throwable failure) {
                     shellFailure.set(failure);
