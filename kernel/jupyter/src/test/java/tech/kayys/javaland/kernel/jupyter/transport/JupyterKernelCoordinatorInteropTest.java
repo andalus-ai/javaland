@@ -218,8 +218,8 @@ class JupyterKernelCoordinatorInteropTest {
                 assertEquals("shutdown_reply", reply.header().messageType());
                 assertEquals("shutdown-real-1", reply.parentHeader().get("msg_id"));
                 assertEquals(true, reply.content().get("restart"));
-                assertEquals(1, replyWire.identities().size(),
-                        "Control ROUTER reply must preserve the frontend identity");
+                assertTrue(replyWire.identities().isEmpty(),
+                        "DEALER consumes the ROUTER routing envelope; reply correlation is verified by parent_header");
 
                 eventLoop.join(3_000);
                 assertFalse(eventLoop.isAlive(), "Coordinator did not exit after shutdown_reply");
