@@ -97,7 +97,7 @@ class JupyterExecutionMessageHandlerTest {
             assertEquals(0, response.message().content().get("cursor_start"));
             assertEquals(6, response.message().content().get("cursor_end"));
             assertTrue(((List<?>) response.message().content().get("matches"))
-                    .contains("greetJavaLand"));
+                    .contains("greetJavaLand()"));
         }
     }
 
