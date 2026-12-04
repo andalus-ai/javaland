@@ -371,6 +371,10 @@ public class JavaLandKernel extends BaseKernel {
             if (codeSource != null) {
                 session.addToClasspath(Path.of(codeSource.getLocation().toURI()).toString());
             }
+            // The JShell execution engine runs in a separate process. The display
+            // bridge invokes JJava's DisplayData API there, so its defining artifact
+            // must be visible to that process as well as to the host kernel.
+            addExecutionClasspath(DisplayData.class);
             NotebookDisplaySupport.addExtensionClasspath(session::addToClasspath);
             session.eval(NotebookStartupScripts.defaultScript());
             session.shell().eval("var notebookDisplay = " + displayBridge.attachExpression() + ";");
@@ -378,6 +382,13 @@ public class JavaLandKernel extends BaseKernel {
         } catch (Exception | LinkageError | java.util.ServiceConfigurationError failure) {
             session.close();
             throw new IllegalStateException("Unable to initialize JavaLand notebook session", failure);
+        }
+    }
+
+    private void addExecutionClasspath(Class<?> type) throws Exception {
+        var source = type.getProtectionDomain().getCodeSource();
+        if (source != null) {
+            session.addToClasspath(Path.of(source.getLocation().toURI()).toString());
         }
     }
 
