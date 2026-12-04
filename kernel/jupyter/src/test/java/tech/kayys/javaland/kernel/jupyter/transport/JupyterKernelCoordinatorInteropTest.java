@@ -152,7 +152,8 @@ class JupyterKernelCoordinatorInteropTest {
                 assertEquals("interrupt_reply", interruptReply.header().messageType());
                 assertEquals("interrupt-1", interruptReply.parentHeader().get("msg_id"));
                 assertEquals("ok", interruptReply.content().get("status"));
-                assertEquals(1, wireReply.identities().size());
+                assertTrue(wireReply.identities().isEmpty(),
+                        "DEALER consumes the ROUTER routing envelope before exposing the Jupyter payload");
 
                 byte[] heartbeatPayload = "javaland-heartbeat".getBytes(java.nio.charset.StandardCharsets.UTF_8);
                 assertTrue(heartbeat.send(heartbeatPayload, 0));
