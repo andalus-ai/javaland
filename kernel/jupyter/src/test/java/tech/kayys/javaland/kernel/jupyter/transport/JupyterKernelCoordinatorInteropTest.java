@@ -152,7 +152,8 @@ class JupyterKernelCoordinatorInteropTest {
                 assertEquals("interrupt_reply", interruptReply.header().messageType());
                 assertEquals("interrupt-1", interruptReply.parentHeader().get("msg_id"));
                 assertEquals("ok", interruptReply.content().get("status"));
-                assertEquals(1, wireReply.identities().size());
+                assertTrue(wireReply.identities().isEmpty(),
+                        "DEALER consumes the ROUTER routing envelope before exposing the Jupyter payload");
 
                 byte[] heartbeatPayload = "javaland-heartbeat".getBytes(java.nio.charset.StandardCharsets.UTF_8);
                 assertTrue(heartbeat.send(heartbeatPayload, 0));
@@ -217,8 +218,8 @@ class JupyterKernelCoordinatorInteropTest {
                 assertEquals("shutdown_reply", reply.header().messageType());
                 assertEquals("shutdown-real-1", reply.parentHeader().get("msg_id"));
                 assertEquals(true, reply.content().get("restart"));
-                assertEquals(1, replyWire.identities().size(),
-                        "Control ROUTER reply must preserve the frontend identity");
+                assertTrue(replyWire.identities().isEmpty(),
+                        "DEALER consumes the ROUTER routing envelope; reply correlation is verified by parent_header");
 
                 eventLoop.join(3_000);
                 assertFalse(eventLoop.isAlive(), "Coordinator did not exit after shutdown_reply");
