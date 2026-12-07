@@ -11,19 +11,26 @@ permissions:
 jobs:
   kernel:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "25"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.9.3"
-      - name: Validate installer scripts
+      - name: Validate installer and smoke-test scripts
         run: |
           bash -n scripts/install.sh
-          python3 -m py_compile kernel/jupyter/install.py
+          python3 -m py_compile \
+            kernel/jupyter/install.py \
+            kernel/jupyter/install_native.py \
+            kernel/jupyter/native_frontend_smoke.py
       - name: Test execution runtime
         run: gradle --no-daemon :runtime:execution:test
       - name: Test kernel API
@@ -34,3 +41,24 @@ jobs:
         run: gradle --no-daemon :kernel:jupyter:test
       - name: Build compatibility kernel JAR
         run: gradle --no-daemon :kernel:jupyter:fatJar
+      - name: Build native kernel JAR
+        run: gradle --no-daemon :kernel:jupyter:nativeFatJar
+      - name: Install native frontend smoke-test dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/javaland-native-smoke-venv"
+          "$RUNNER_TEMP/javaland-native-smoke-venv/bin/python" -m pip install \
+            --disable-pip-version-check \
+            -r kernel/jupyter/requirements-native-smoke.txt
+      - name: Install experimental native kernelspec
+        run: |
+          "$RUNNER_TEMP/javaland-native-smoke-venv/bin/python" \
+            kernel/jupyter/install_native.py \
+            --prefix "$RUNNER_TEMP/javaland-native-jupyter"
+      - name: Exercise native kernel through Jupyter frontend client
+        env:
+          JUPYTER_PATH: ${{ runner.temp }}/javaland-native-jupyter/share/jupyter
+        run: |
+          "$RUNNER_TEMP/javaland-native-smoke-venv/bin/python" \
+            kernel/jupyter/native_frontend_smoke.py \
+            --kernel-name javaland-native \
+            --timeout 60
