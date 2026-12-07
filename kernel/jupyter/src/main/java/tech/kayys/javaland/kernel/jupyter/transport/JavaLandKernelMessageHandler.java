@@ -154,7 +154,7 @@ public final class JavaLandKernelMessageHandler implements JupyterAsyncMessageHa
                     if (stdin != null) {
                         stdin.cancelPending();
                     }
-                    kernel.interrupt();
+                    kernel().interrupt();
                     yield List.of(outbound(inbound, JupyterZmqChannel.CONTROL, inbound.identities(),
                             "shutdown_reply", Map.of("restart", restartOnShutdown)));
                 }
