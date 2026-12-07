@@ -30,6 +30,30 @@ class JupyterConnectionConfigTest {
     }
 
     @Test
+    void ignoresAdditionalFieldsFromJupyterFrontendConnectionFiles() {
+        String json = """
+                {
+                  "transport": "tcp",
+                  "ip": "127.0.0.1",
+                  "shell_port": 5555,
+                  "iopub_port": 5556,
+                  "stdin_port": 5557,
+                  "control_port": 5558,
+                  "hb_port": 5559,
+                  "key": "secret",
+                  "signature_scheme": "hmac-sha256",
+                  "kernel_name": "javaland-native",
+                  "extra_frontend_metadata": { "version": 1 }
+                }
+                """;
+
+        JupyterConnectionConfig config = JupyterConnectionConfig.fromJson(json);
+
+        assertEquals("tcp", config.transport());
+        assertEquals(5555, config.shellPort());
+    }
+
+    @Test
     void acceptsSupportedConnectionTransports() {
         assertEquals("ipc", new JupyterConnectionConfig(
                 "IPC", "/tmp/jupyter-kernel", 5555, 5556, 5557, 5558, 5559,

@@ -1,5 +1,6 @@
 package tech.kayys.javaland.protocol.jupyter;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -11,6 +12,7 @@ import java.util.Objects;
  *
  * <p>The key is secret material and is deliberately redacted from {@link #toString()}.</p>
  */
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record JupyterConnectionConfig(
         String transport,
         String ip,
