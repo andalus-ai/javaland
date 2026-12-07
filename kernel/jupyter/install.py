@@ -79,6 +79,13 @@ def resolve_native_kernel_jar(base_dir: Path, explicit: str | None) -> Path:
             base_dir / "target" / NATIVE_JAR_NAME,
         ]
     )
+    build_libs = base_dir / "build" / "libs"
+    if build_libs.exists():
+        candidates.extend(sorted(build_libs.glob("javaland-kernel-*-native.jar")))
+    target_dir = base_dir / "target"
+    if target_dir.exists():
+        candidates.extend(sorted(target_dir.glob("javaland-kernel-*-native.jar")))
+
     existing = [candidate.resolve() for candidate in candidates if candidate.exists() and candidate.is_file()]
     if existing:
         existing.sort(key=lambda path: (path.stat().st_mtime, str(path)))
