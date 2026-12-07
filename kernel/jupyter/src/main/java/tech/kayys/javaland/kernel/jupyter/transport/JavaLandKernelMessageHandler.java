@@ -39,7 +39,7 @@ public final class JavaLandKernelMessageHandler implements JupyterAsyncMessageHa
             "application/json", "application/javascript",
             "image/png", "image/jpeg", "image/gif", "image/svg+xml", "audio/wav");
 
-    private final JavaLandKernel kernel;
+    private volatile JavaLandKernel kernel;
     private final JupyterStdinInputStream stdin;
     private final ConcurrentLinkedQueue<JupyterOutboundMessage> asyncMessages = new ConcurrentLinkedQueue<>();
     private final NotebookDisplayPublisher displayPublisher = new NotebookDisplayPublisher();
@@ -52,13 +52,27 @@ public final class JavaLandKernelMessageHandler implements JupyterAsyncMessageHa
 
     public JavaLandKernelMessageHandler() {
         this.stdin = new JupyterStdinInputStream(this::requestInput);
-        this.kernel = new JavaLandKernel(stdin);
+        this.kernel = null;
     }
 
     /** Creates a handler around an externally managed kernel without notebook stdin injection. */
     public JavaLandKernelMessageHandler(JavaLandKernel kernel) {
         this.kernel = Objects.requireNonNull(kernel, "kernel must not be null");
         this.stdin = null;
+    }
+
+    private JavaLandKernel kernel() {
+        JavaLandKernel current = kernel;
+        if (current != null) return current;
+        synchronized (this) {
+            current = kernel;
+            if (current == null) {
+                if (closed.get()) throw new IllegalStateException("Jupyter kernel handler is closed");
+                current = new JavaLandKernel(stdin);
+                kernel = current;
+            }
+            return current;
+        }
     }
 
     private void requestInput(String prompt, boolean password) {
@@ -130,7 +144,7 @@ public final class JavaLandKernelMessageHandler implements JupyterAsyncMessageHa
                     if (stdin != null) {
                         stdin.cancelPending();
                     }
-                    kernel.interrupt();
+                    kernel().interrupt();
                     yield List.of(outbound(inbound, JupyterZmqChannel.CONTROL, inbound.identities(),
                             "interrupt_reply", Map.of()));
                 }
@@ -188,7 +202,7 @@ public final class JavaLandKernelMessageHandler implements JupyterAsyncMessageHa
         }
 
         try {
-            NotebookExecutionResult execution = kernel.evalWithOutput(code);
+            NotebookExecutionResult execution = kernel().evalWithOutput(code);
             if (!silent) {
                 publishStream(messages, inbound, "stdout", execution.stdout());
                 publishStream(messages, inbound, "stderr", execution.stderr());
@@ -280,7 +294,7 @@ public final class JavaLandKernelMessageHandler implements JupyterAsyncMessageHa
         int boundedCursor = Math.max(0, Math.min(cursor, code.length()));
         int detailLevel = integerValue(request.get("detail_level"), 0);
         List<JavaExecutionSession.InspectionEntry> entries =
-                kernel.inspectEntries(code, boundedCursor, detailLevel > 0);
+                kernel().inspectEntries(code, boundedCursor, detailLevel > 0);
         if (entries.isEmpty()) {
             return List.of(reply(inbound, "inspect_reply", Map.of(
                     "status", "ok", "found", false, "data", Map.of(), "metadata", Map.of())));
@@ -303,7 +317,7 @@ public final class JavaLandKernelMessageHandler implements JupyterAsyncMessageHa
         String code = stringValue(request.get("code"), "");
         int cursor = integerValue(request.get("cursor_pos"), code.length());
         int boundedCursor = Math.max(0, Math.min(cursor, code.length()));
-        ReplacementOptions options = kernel.complete(code, boundedCursor);
+        ReplacementOptions options = kernel().complete(code, boundedCursor);
         List<String> matches = options == null ? List.of() : options.getReplacements();
         int cursorStart = options == null ? boundedCursor : options.getSourceStart();
         int cursorEnd = options == null ? boundedCursor : options.getSourceEnd();
@@ -315,7 +329,7 @@ public final class JavaLandKernelMessageHandler implements JupyterAsyncMessageHa
 
     private List<JupyterOutboundMessage> isComplete(JupyterInboundMessage inbound) {
         String code = stringValue(inbound.message().content().get("code"), "");
-        String status = kernel.isComplete(code);
+        String status = kernel().isComplete(code);
         Map<String, Object> content = status == null || status.isBlank()
                 ? Map.of("status", "incomplete", "indent", "    ")
                 : Map.of("status", "complete");
@@ -393,21 +407,23 @@ public final class JavaLandKernelMessageHandler implements JupyterAsyncMessageHa
     }
 
     private Map<String, Object> kernelInfo() {
-        LanguageInfo language = kernel.getLanguageInfo();
         Map<String, Object> languageInfo = new LinkedHashMap<>();
-        languageInfo.put("name", language.getName());
-        languageInfo.put("version", language.getVersion());
-        languageInfo.put("mimetype", language.getMimetype());
-        languageInfo.put("file_extension", language.getFileExtension());
-        languageInfo.put("pygments_lexer", language.getPygmentsLexer());
-        languageInfo.put("codemirror_mode", language.getCodemirrorMode());
+        languageInfo.put("name", "java");
+        languageInfo.put("version", Runtime.version().toString());
+        languageInfo.put("mimetype", "text/x-java-source");
+        languageInfo.put("file_extension", ".jshell");
+        languageInfo.put("pygments_lexer", "java");
+        languageInfo.put("codemirror_mode", "java");
         languageInfo.put("nbconvert_exporter", "script");
         return Map.of(
                 "protocol_version", PROTOCOL_VERSION,
                 "implementation", "javaland",
                 "implementation_version", IMPLEMENTATION_VERSION,
                 "language_info", languageInfo,
-                "banner", kernel.getBanner(),
+                "banner", "JavaLand Kernel — Java " + Runtime.version()
+                        + "\nOptional ML libraries on classpath"
+                        + "\nFramework classes are available when their libraries are added to the session"
+                        + "\nUse JavaLand's generic JShell and notebook helpers",
                 "help_links", List.of());
     }
 
@@ -486,7 +502,10 @@ public final class JavaLandKernelMessageHandler implements JupyterAsyncMessageHa
             if (stdin != null) {
                 stdin.close();
             }
-            kernel.onShutdown(restartOnShutdown);
+            synchronized (this) {
+                JavaLandKernel initialized = kernel;
+                if (initialized != null) initialized.onShutdown(restartOnShutdown);
+            }
         }
     }
 }
