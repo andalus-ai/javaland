@@ -117,7 +117,7 @@ Normally Jupyter creates this file; prefer installing the kernelspec.
 
 ## Real frontend smoke test
 
-After installing native:
+After building and installing native:
 
 ~~~bash
 cd kernel/jupyter
@@ -127,7 +127,9 @@ python3 native_frontend_smoke.py
 
 The optional harness uses Python jupyter_client as a test driver only. It is not packaged into the Java kernel or a runtime dependency. It checks startup, execution/MIME output, completion, inspection, completeness, history, and stdin. Add --include-interrupt to test Control-channel interruption.
 
-Run in a real local environment with TCP/ZeroMQ support and a compatible JDK. Compile and socket-level tests are not substitutes for frontend validation. Keep native experimental until this passes on supported environments.
+The CI workflow builds the native artifact, installs the experimental kernelspec into an isolated temporary prefix, and runs this frontend smoke test on Ubuntu with JDK 25 for every pull request and main-branch push. This validates the actual Jupyter client/kernel handshake and request flow rather than relying only on compilation and protocol unit tests.
+
+CI coverage is one Linux environment, not a substitute for local validation on other supported operating systems. Keep native experimental until the smoke test has also been exercised on the supported macOS/Linux targets, including the intended JDK configuration.
 
 ## Troubleshooting
 
