@@ -24,6 +24,17 @@ class JavaLandKernelMessageHandlerTest {
     }
 
     @Test
+    void kernelInfoDoesNotInitializeTheJshellExecutionSession() throws Exception {
+        try (var handler = new JavaLandKernelMessageHandler()) {
+            var response = handler.handle(inbound("kernel_info_request", Map.of())).getFirst();
+
+            assertEquals("kernel_info_reply", response.message().header().messageType());
+            assertEquals("javaland", response.message().content().get("implementation"));
+            assertEquals("java", ((Map<?, ?>) response.message().content().get("language_info")).get("name"));
+        }
+    }
+
+    @Test
     void executeRequestRunsNotebookMagicsAndPreservesRichMimeOutput() throws Exception {
         try (var handler = new JavaLandKernelMessageHandler(new JavaLandKernel())) {
             var responses = handler.handle(inbound("execute_request", Map.of(
