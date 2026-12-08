@@ -2,6 +2,7 @@ package tech.kayys.javaland.kernel.jupyter;
 
 import tech.kayys.javaland.kernel.jupyter.transport.JavaLandKernelMessageHandler;
 import tech.kayys.javaland.kernel.jupyter.transport.JupyterKernelCoordinator;
+import tech.kayys.javaland.kernel.jupyter.transport.JupyterDiagnostics;
 import tech.kayys.javaland.protocol.jupyter.JupyterConnectionConfig;
 import tech.kayys.javaland.transport.jupyter.zmq.JupyterZmqTransport;
 
@@ -30,7 +31,9 @@ public final class NativeJupyterKernelLauncher {
         String json = Files.readString(connectionFile);
         JupyterConnectionConfig config = JupyterConnectionConfig.fromJson(json);
 
+        JupyterDiagnostics.log("starting native launcher with connection config: %s", config);
         JupyterZmqTransport transport = JupyterZmqTransport.bind(config);
+        JupyterDiagnostics.log("ZeroMQ sockets bound: %s", transport.endpoints(config));
         JavaLandKernelMessageHandler handler = new JavaLandKernelMessageHandler();
         JupyterKernelCoordinator coordinator =
                 new JupyterKernelCoordinator(transport, config,
