@@ -57,6 +57,7 @@ jobs:
       - name: Exercise native kernel through Jupyter frontend client
         env:
           JUPYTER_PATH: ${{ runner.temp }}/javaland-native-jupyter/share/jupyter
+          JAVALAND_JUPYTER_DEBUG: "1"
         run: |
           "$RUNNER_TEMP/javaland-native-smoke-venv/bin/python" \
             kernel/jupyter/native_frontend_smoke.py \
