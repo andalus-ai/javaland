@@ -55,12 +55,14 @@ public final class JupyterKernelCoordinator implements AutoCloseable {
         if (!running.compareAndSet(false, true)) {
             throw new IllegalStateException("Jupyter coordinator is already running");
         }
+        JupyterDiagnostics.log("coordinator started; channels=%s", transport.endpoints(config));
         try {
             while (running.get() && !closed.get()) {
                 checkWorkerFailure();
                 sendCompletedResponses();
                 sendAsyncMessages();
                 for (JupyterZmqChannel channel : transport.poll(POLL_INTERVAL_MILLIS)) {
+                    JupyterDiagnostics.log("readable channel: %s", channel);
                     if (!running.get() || closed.get()) break;
                     if (channel == JupyterZmqChannel.HEARTBEAT) {
                         transport.replyHeartbeat(transport.receiveHeartbeat());
@@ -98,7 +100,9 @@ public final class JupyterKernelCoordinator implements AutoCloseable {
             return;
         }
         JupyterWireMessage wire = transport.receive(JupyterZmqChannel.SHELL);
+        JupyterDiagnostics.log("received SHELL multipart message; identities=%d", wire.identities().size());
         JupyterMessage request = codec.decode(wire.message(), config);
+        JupyterDiagnostics.log("decoded SHELL request: type=%s id=%s", request.header().messageType(), request.header().messageId());
         JupyterInboundMessage inbound =
                 new JupyterInboundMessage(JupyterZmqChannel.SHELL, wire.identities(), request);
         shellWorker.submit(() -> {
@@ -106,10 +110,12 @@ public final class JupyterKernelCoordinator implements AutoCloseable {
                 return;
             }
             try {
+                JupyterDiagnostics.log("dispatching SHELL request: %s", inbound.message().header().messageType());
                 List<JupyterOutboundMessage> responses = handler.handle(inbound);
                 if (responses == null) {
                     throw new IllegalStateException("Message handler returned null");
                 }
+                JupyterDiagnostics.log("handler produced %d response(s) for %s", responses.size(), inbound.message().header().messageType());
                 if (!closed.get() && !completedResponses.offer(List.copyOf(responses))) {
                     throw new IllegalStateException("Jupyter completed-response queue is full");
                 }
@@ -118,6 +124,8 @@ public final class JupyterKernelCoordinator implements AutoCloseable {
                     Exception reported = failure instanceof Exception exception
                             ? exception
                             : new IllegalStateException("Jupyter Shell worker failed", failure);
+                    JupyterDiagnostics.log("SHELL worker failed: %s", reported);
+                    reported.printStackTrace(System.err);
                     workerFailure.compareAndSet(null, reported);
                     shellWorker.complete();
                 }
@@ -165,6 +173,7 @@ public final class JupyterKernelCoordinator implements AutoCloseable {
             if (closed.get()) {
                 return;
             }
+            JupyterDiagnostics.log("sending %s response on %s; identities=%d", response.message().header().messageType(), response.channel(), response.identities().size());
             transport.send(response.channel(), new JupyterWireMessage(
                     response.identities(), codec.encode(response.message(), config)));
             shutdownReplySent |= "shutdown_reply".equals(
@@ -179,6 +188,7 @@ public final class JupyterKernelCoordinator implements AutoCloseable {
     private void checkWorkerFailure() throws Exception {
         Exception failure = workerFailure.getAndSet(null);
         if (failure != null) {
+            JupyterDiagnostics.log("SHELL worker failure reached coordinator: %s", failure);
             throw failure;
         }
     }
