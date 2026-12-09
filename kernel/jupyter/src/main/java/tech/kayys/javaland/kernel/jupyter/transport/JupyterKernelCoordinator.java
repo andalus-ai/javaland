@@ -173,9 +173,19 @@ public final class JupyterKernelCoordinator implements AutoCloseable {
             if (closed.get()) {
                 return;
             }
-            JupyterDiagnostics.log("sending %s response on %s; identities=%d", response.message().header().messageType(), response.channel(), response.identities().size());
+            String parentId = response.message().parentHeader().get("msg_id") instanceof String value
+                    ? value : "<none>";
+            List<Integer> routeFingerprints = response.identities().stream()
+                    .map(java.util.Arrays::hashCode).toList();
+            JupyterDiagnostics.log(
+                    "sending %s response on %s; responseId=%s parentId=%s routeFingerprints=%s",
+                    response.message().header().messageType(), response.channel(),
+                    response.message().header().messageId(), parentId, routeFingerprints);
             transport.send(response.channel(), new JupyterWireMessage(
                     response.identities(), codec.encode(response.message(), config)));
+            JupyterDiagnostics.log("ZeroMQ accepted %s response; responseId=%s parentId=%s",
+                    response.message().header().messageType(),
+                    response.message().header().messageId(), parentId);
             shutdownReplySent |= "shutdown_reply".equals(
                     response.message().header().messageType());
         }
