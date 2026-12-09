@@ -71,8 +71,14 @@ def shell_reply(client: Any, msg_id: str, timeout: float) -> dict[str, Any]:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         reply = client.get_shell_msg(timeout=max(0.1, deadline - time.monotonic()))
-        if reply.get("parent_header", {}).get("msg_id") == msg_id:
+        parent_id = reply.get("parent_header", {}).get("msg_id")
+        if parent_id == msg_id:
             return reply
+        print(
+            "  DEBUG ignored unrelated Shell message: "
+            f"type={reply.get('msg_type')} parent_id={parent_id!r} expected={msg_id!r}",
+            file=sys.stderr,
+        )
     raise TimeoutError(f"Timed out waiting for Shell reply for request {msg_id}")
 
 
@@ -89,8 +95,12 @@ def main() -> int:
         manager.start_kernel()
         client = manager.client()
         client.start_channels()
-        client.wait_for_ready(timeout=args.timeout)
-        check(True, "kernel startup and kernel_info handshake")
+        kernel_info_id = client.kernel_info()
+        kernel_info = shell_reply(client, kernel_info_id, args.timeout)
+        check(
+            kernel_info.get("msg_type") == "kernel_info_reply",
+            "kernel startup and kernel_info handshake",
+        )
 
         execute_id = client.execute("var javalandSmokeAnswer = 40; javalandSmokeAnswer + 2;")
         events = wait_for_iopub_idle(client, execute_id, args.timeout)

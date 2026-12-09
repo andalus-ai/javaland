@@ -131,11 +131,16 @@ public final class JavaLandKernelMessageHandler implements JupyterAsyncMessageHa
             }
             JupyterInboundMessage execution = activeExecution.get();
             Object parentId = inbound.message().parentHeader().get("msg_id");
+            String activeId = execution == null ? "<none>" : execution.message().header().messageId();
+            Object value = inbound.message().content().get("value");
+            JupyterDiagnostics.log("STDIN input_reply parentId=%s activeExecution=%s valuePresent=%s",
+                    parentId, activeId, value instanceof String);
             if (execution == null || !execution.message().header().messageId().equals(parentId)) {
+                JupyterDiagnostics.log("ignoring STDIN input_reply: no matching active execution");
                 return List.of();
             }
-            Object value = inbound.message().content().get("value");
-            stdin.submitIfPending(stringValue(value, ""));
+            boolean accepted = stdin.submitIfPending(stringValue(value, ""));
+            JupyterDiagnostics.log("STDIN input_reply delivered=%s", accepted);
             return List.of();
         }
         if (inbound.channel() == JupyterZmqChannel.CONTROL) {
