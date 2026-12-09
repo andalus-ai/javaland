@@ -135,12 +135,18 @@ public final class JupyterKernelCoordinator implements AutoCloseable {
 
     private void dispatchOnCoordinator(JupyterZmqChannel channel) throws Exception {
         JupyterWireMessage wire = transport.receive(channel);
+        JupyterDiagnostics.log("received %s multipart message; identities=%d", channel, wire.identities().size());
         JupyterMessage request = codec.decode(wire.message(), config);
+        JupyterDiagnostics.log("decoded %s request: type=%s id=%s parentId=%s",
+                channel, request.header().messageType(), request.header().messageId(),
+                request.parentHeader().get("msg_id"));
         List<JupyterOutboundMessage> responses = handler.handle(
                 new JupyterInboundMessage(channel, wire.identities(), request));
         if (responses == null) {
             throw new IllegalStateException("Message handler returned null");
         }
+        JupyterDiagnostics.log("handler produced %d response(s) for %s on %s",
+                responses.size(), request.header().messageType(), channel);
         sendResponses(responses);
     }
 
