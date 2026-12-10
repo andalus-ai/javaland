@@ -135,7 +135,10 @@ public final class JavaLandKernelMessageHandler implements JupyterAsyncMessageHa
             Object value = inbound.message().content().get("value");
             JupyterDiagnostics.log("STDIN input_reply parentId=%s activeExecution=%s valuePresent=%s",
                     parentId, activeId, value instanceof String);
-            if (execution == null || !execution.message().header().messageId().equals(parentId)) {
+            // Jupyter clients commonly send input_reply with an empty parent_header.
+            // The single active Shell execution is the correlation boundary; when a
+            // client does include msg_id, reject only an explicit mismatch.
+            if (execution == null || (parentId != null && !activeId.equals(parentId))) {
                 JupyterDiagnostics.log("ignoring STDIN input_reply: no matching active execution");
                 return List.of();
             }
