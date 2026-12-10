@@ -246,9 +246,9 @@ class JavaLandKernelMessageHandlerTest {
             assertEquals("stdin-execute",
                     inputRequest.message().parentHeader().get("msg_id"));
 
+            // The Jupyter protocol permits input_reply without a parent_header.
             var inputReply = inboundWithId("stdin-reply", JupyterZmqChannel.STDIN,
-                    "input_reply", Map.of("value", "hello from frontend"),
-                    Map.of("msg_id", "stdin-execute"));
+                    "input_reply", Map.of("value", "hello from frontend"), Map.of());
             assertTrue(handler.handle(inputReply).isEmpty());
             worker.join(5_000);
             assertFalse(worker.isAlive(), "execution should resume after input_reply");
