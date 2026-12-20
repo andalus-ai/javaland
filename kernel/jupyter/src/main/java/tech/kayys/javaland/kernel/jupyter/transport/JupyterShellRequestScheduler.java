@@ -70,6 +70,16 @@ final class JupyterShellRequestScheduler implements AutoCloseable {
     public void close() {
         if (closed.compareAndSet(false, true)) {
             executor.shutdownNow();
+            try {
+                if (!executor.awaitTermination(5, TimeUnit.SECONDS)) {
+                    throw new IllegalStateException(
+                            "Jupyter Shell worker did not terminate within 5 seconds");
+                }
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException(
+                        "Interrupted while stopping Jupyter Shell worker", interrupted);
+            }
         }
     }
 }

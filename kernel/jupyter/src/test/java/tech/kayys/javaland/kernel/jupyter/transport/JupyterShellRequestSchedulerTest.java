@@ -65,6 +65,36 @@ class JupyterShellRequestSchedulerTest {
         scheduler.close();
     }
 
+
+    @Test
+    void closeInterruptsRunningWorkAndWaitsForWorkerTermination() throws Exception {
+        var scheduler = new JupyterShellRequestScheduler(1);
+        var started = new CountDownLatch(1);
+        var interrupted = new CountDownLatch(1);
+        var finished = new CountDownLatch(1);
+
+        assertTrue(scheduler.submit(() -> {
+            started.countDown();
+            try {
+                new CountDownLatch(1).await();
+            } catch (InterruptedException expected) {
+                interrupted.countDown();
+                Thread.currentThread().interrupt();
+            } finally {
+                finished.countDown();
+            }
+        }));
+        assertTrue(started.await(5, TimeUnit.SECONDS));
+
+        scheduler.close();
+
+        assertTrue(interrupted.await(1, TimeUnit.SECONDS),
+                "close must interrupt the active Shell request");
+        assertTrue(finished.await(1, TimeUnit.SECONDS),
+                "close must wait until the active Shell request exits");
+        scheduler.close();
+    }
+
     @Test
     void rejectsInvalidPendingCapacity() {
         assertThrows(IllegalArgumentException.class,
