@@ -238,6 +238,34 @@ class JupyterKernelCoordinatorInteropTest {
         }
     }
 
+
+    @Test
+    void handlerCloseFailureDoesNotPreventOwnedTransportShutdown() throws Exception {
+        JupyterConnectionConfig config = connectionConfig();
+        JupyterZmqTransport transport = JupyterZmqTransport.bind(config);
+        class FailingCloseHandler implements JupyterMessageHandler, AutoCloseable {
+            @Override
+            public List<JupyterOutboundMessage> handle(JupyterInboundMessage inbound) {
+                return List.of();
+            }
+
+            @Override
+            public void close() {
+                throw new IllegalStateException("simulated handler cleanup failure");
+            }
+        }
+        JupyterKernelCoordinator coordinator = new JupyterKernelCoordinator(
+                transport, config, new JupyterMessageCodec(), new FailingCloseHandler(), true);
+
+        IllegalStateException failure = assertThrows(
+                IllegalStateException.class, coordinator::close);
+        assertTrue(failure.getMessage().contains("Unable to close Jupyter message handler"));
+        assertThrows(IllegalStateException.class, () -> transport.poll(0),
+                "owned transport must close even when handler cleanup fails");
+        assertDoesNotThrow(coordinator::close,
+                "coordinator close must remain idempotent after a cleanup failure");
+    }
+
     private static JupyterConnectionConfig connectionConfig() throws Exception {
         int[] ports = new int[5];
         List<ServerSocket> reservations = new ArrayList<>();
