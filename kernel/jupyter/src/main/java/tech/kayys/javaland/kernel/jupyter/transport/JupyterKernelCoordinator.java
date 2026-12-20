@@ -210,21 +210,44 @@ public final class JupyterKernelCoordinator implements AutoCloseable {
 
     @Override
     public void close() {
-        if (closed.compareAndSet(false, true)) {
-            stop();
+        if (!closed.compareAndSet(false, true)) {
+            return;
+        }
+        stop();
+        RuntimeException closeFailure = null;
+        try {
             shellWorker.close();
-            completedResponses.clear();
-            try {
-                if (handler instanceof AutoCloseable closeable) {
-                    closeable.close();
-                }
-            } catch (Exception failure) {
-                throw new IllegalStateException("Unable to close Jupyter message handler", failure);
-            } finally {
-                if (closeTransportOnClose) {
+        } catch (RuntimeException failure) {
+            closeFailure = failure;
+        }
+        completedResponses.clear();
+        try {
+            if (handler instanceof AutoCloseable closeable) {
+                closeable.close();
+            }
+        } catch (Exception failure) {
+            closeFailure = appendCloseFailure(closeFailure,
+                    new IllegalStateException("Unable to close Jupyter message handler", failure));
+        } finally {
+            if (closeTransportOnClose) {
+                try {
                     transport.close();
+                } catch (RuntimeException failure) {
+                    closeFailure = appendCloseFailure(closeFailure, failure);
                 }
             }
         }
+        if (closeFailure != null) {
+            throw closeFailure;
+        }
+    }
+
+    private static RuntimeException appendCloseFailure(
+            RuntimeException primary, RuntimeException additional) {
+        if (primary == null) {
+            return additional;
+        }
+        primary.addSuppressed(additional);
+        return primary;
     }
 }
