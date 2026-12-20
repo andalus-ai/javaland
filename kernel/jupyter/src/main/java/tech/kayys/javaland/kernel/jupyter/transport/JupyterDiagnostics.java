@@ -20,4 +20,12 @@ public final class JupyterDiagnostics {
             System.err.printf("[JavaLand Jupyter] " + message + "%n", arguments);
         }
     }
+
+    /** Logs a failure and its stack trace only when opt-in diagnostics are enabled. */
+    public static void logFailure(String message, Throwable failure) {
+        if (ENABLED) {
+            System.err.printf("[JavaLand Jupyter] %s: %s%n", message, failure);
+            failure.printStackTrace(System.err);
+        }
+    }
 }
