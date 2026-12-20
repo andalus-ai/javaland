@@ -18,6 +18,8 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -173,6 +175,120 @@ class JupyterKernelCoordinatorInteropTest {
         }
     }
 
+
+
+
+    @Test
+    void controlRequestsRemainResponsiveWhileShellHandlerIsBlocked() throws Exception {
+        JupyterConnectionConfig config = connectionConfig();
+        JupyterMessageCodec messageCodec = new JupyterMessageCodec();
+        JupyterMultipartCodec multipartCodec = new JupyterMultipartCodec();
+        CountDownLatch shellStarted = new CountDownLatch(1);
+        CountDownLatch releaseShell = new CountDownLatch(1);
+
+        try (JupyterZmqTransport transport = JupyterZmqTransport.bind(config);
+             ZContext clients = new ZContext()) {
+            ZMQ.Socket shell = clients.createSocket(SocketType.DEALER);
+            shell.setLinger(0);
+            shell.setReceiveTimeOut(3_000);
+            assertTrue(shell.connect(transport.endpoints(config).get(
+                    tech.kayys.javaland.transport.jupyter.zmq.JupyterZmqChannel.SHELL)));
+
+            ZMQ.Socket control = clients.createSocket(SocketType.DEALER);
+            control.setLinger(0);
+            control.setReceiveTimeOut(3_000);
+            assertTrue(control.connect(transport.endpoints(config).get(
+                    tech.kayys.javaland.transport.jupyter.zmq.JupyterZmqChannel.CONTROL)));
+
+            JupyterMessageHandler handler = inbound -> {
+                JupyterMessage request = inbound.message();
+                if (inbound.channel()
+                        == tech.kayys.javaland.transport.jupyter.zmq.JupyterZmqChannel.SHELL) {
+                    shellStarted.countDown();
+                    try {
+                        if (!releaseShell.await(5, TimeUnit.SECONDS)) {
+                            throw new IllegalStateException("test did not release blocked Shell handler");
+                        }
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                        throw new IllegalStateException("Shell handler was interrupted", interrupted);
+                    }
+                    JupyterMessage reply = new JupyterMessage(
+                            new JupyterMessageHeader("execute-reply", "javaland",
+                                    request.header().session(), Instant.now().toString(),
+                                    "execute_reply", "5.3"),
+                            Map.of("msg_id", request.header().messageId()),
+                            Map.of(), Map.of("status", "ok"));
+                    return List.of(new JupyterOutboundMessage(inbound.channel(),
+                            inbound.identities(), reply));
+                }
+                JupyterMessage reply = new JupyterMessage(
+                        new JupyterMessageHeader("interrupt-reply", "javaland",
+                                request.header().session(), Instant.now().toString(),
+                                "interrupt_reply", "5.3"),
+                        Map.of("msg_id", request.header().messageId()),
+                        Map.of(), Map.of("status", "ok"));
+                return List.of(new JupyterOutboundMessage(inbound.channel(),
+                        inbound.identities(), reply));
+            };
+
+            JupyterKernelCoordinator coordinator =
+                    new JupyterKernelCoordinator(transport, config, handler);
+            AtomicReference<Throwable> coordinatorFailure = new AtomicReference<>();
+            Thread eventLoop = new Thread(() -> {
+                try {
+                    coordinator.run();
+                } catch (Throwable failure) {
+                    coordinatorFailure.set(failure);
+                }
+            }, "jupyter-control-during-shell-interop-test");
+            eventLoop.start();
+
+            try {
+                JupyterMessage execute = new JupyterMessage(
+                        new JupyterMessageHeader("execute-1", "test", "session-shell",
+                                Instant.now().toString(), "execute_request", "5.3"),
+                        Map.of(), Map.of(), Map.of("code", "slow operation"));
+                sendFrames(shell, multipartCodec.encode(new JupyterWireMessage(
+                        List.of(), messageCodec.encode(execute, config))));
+                assertTrue(shellStarted.await(3, TimeUnit.SECONDS),
+                        "Shell handler did not start");
+
+                JupyterMessage interrupt = new JupyterMessage(
+                        new JupyterMessageHeader("interrupt-while-shell-1", "test",
+                                "session-control", Instant.now().toString(),
+                                "interrupt_request", "5.3"),
+                        Map.of(), Map.of(), Map.of());
+                sendFrames(control, multipartCodec.encode(new JupyterWireMessage(
+                        List.of(), messageCodec.encode(interrupt, config))));
+
+                JupyterWireMessage controlWire = multipartCodec.decode(receiveFrames(control));
+                JupyterMessage controlReply = messageCodec.decode(controlWire.message(), config);
+                assertEquals("interrupt_reply", controlReply.header().messageType());
+                assertEquals("interrupt-while-shell-1", controlReply.parentHeader().get("msg_id"));
+                assertEquals("ok", controlReply.content().get("status"));
+                assertEquals(1L, releaseShell.getCount(),
+                        "Control reply must arrive before the blocked Shell handler is released");
+
+                releaseShell.countDown();
+                JupyterWireMessage shellWire = multipartCodec.decode(receiveFrames(shell));
+                JupyterMessage shellReply = messageCodec.decode(shellWire.message(), config);
+                assertEquals("execute_reply", shellReply.header().messageType());
+                assertEquals("execute-1", shellReply.parentHeader().get("msg_id"));
+                assertNull(coordinatorFailure.get(),
+                        "Coordinator failed while Shell and Control requests overlapped");
+            } finally {
+                releaseShell.countDown();
+                coordinator.stop();
+                eventLoop.join(2_000);
+                coordinator.close();
+                shell.close();
+                control.close();
+            }
+            assertFalse(eventLoop.isAlive(), "Coordinator event loop did not stop");
+            assertNull(coordinatorFailure.get(), "Coordinator failed during shutdown");
+        }
+    }
 
 
     @Test
