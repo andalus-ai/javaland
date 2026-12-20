@@ -74,11 +74,6 @@ def shell_reply(client: Any, msg_id: str, timeout: float) -> dict[str, Any]:
         parent_id = reply.get("parent_header", {}).get("msg_id")
         if parent_id == msg_id:
             return reply
-        print(
-            "  DEBUG ignored unrelated Shell message: "
-            f"type={reply.get('msg_type')} parent_id={parent_id!r} expected={msg_id!r}",
-            file=sys.stderr,
-        )
     raise TimeoutError(f"Timed out waiting for Shell reply for request {msg_id}")
 
 

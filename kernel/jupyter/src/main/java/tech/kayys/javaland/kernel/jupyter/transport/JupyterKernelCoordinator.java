@@ -124,8 +124,7 @@ public final class JupyterKernelCoordinator implements AutoCloseable {
                     Exception reported = failure instanceof Exception exception
                             ? exception
                             : new IllegalStateException("Jupyter Shell worker failed", failure);
-                    JupyterDiagnostics.log("SHELL worker failed: %s", reported);
-                    reported.printStackTrace(System.err);
+                    JupyterDiagnostics.logFailure("SHELL worker failed", reported);
                     workerFailure.compareAndSet(null, reported);
                     shellWorker.complete();
                 }
