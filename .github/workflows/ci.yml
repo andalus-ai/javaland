@@ -63,3 +63,48 @@ jobs:
             kernel/jupyter/native_frontend_smoke.py \
             --kernel-name javaland-native \
             --timeout 60
+
+  native-macos:
+    # macos-14 is an Apple-silicon (ARM64) hosted runner.
+    runs-on: macos-14
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.9.3"
+      - name: Test execution runtime
+        run: gradle --no-daemon :runtime:execution:test
+      - name: Test kernel API
+        run: gradle --no-daemon :kernel:api:test
+      - name: Compile and test Jupyter kernel
+        run: gradle --no-daemon :kernel:jupyter:test
+      - name: Build native kernel JAR
+        run: gradle --no-daemon :kernel:jupyter:nativeFatJar
+      - name: Install native frontend smoke-test dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/javaland-native-smoke-venv"
+          "$RUNNER_TEMP/javaland-native-smoke-venv/bin/python" -m pip install \
+            --disable-pip-version-check \
+            -r kernel/jupyter/requirements-native-smoke.txt
+      - name: Install experimental native kernelspec
+        run: |
+          "$RUNNER_TEMP/javaland-native-smoke-venv/bin/python" \
+            kernel/jupyter/install_native.py \
+            --prefix "$RUNNER_TEMP/javaland-native-jupyter"
+      - name: Exercise native kernel through Jupyter frontend client
+        env:
+          JUPYTER_PATH: ${{ runner.temp }}/javaland-native-jupyter/share/jupyter
+          JAVALAND_JUPYTER_DEBUG: "1"
+        run: |
+          "$RUNNER_TEMP/javaland-native-smoke-venv/bin/python" \
+            kernel/jupyter/native_frontend_smoke.py \
+            --kernel-name javaland-native \
+            --timeout 60
