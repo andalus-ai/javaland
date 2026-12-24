@@ -1,20 +1,15 @@
 package tech.kayys.javaland.jupyter;
 
+/** Transitional facade for the shared notebook HTML escaping implementation. */
 final class NotebookHtml {
-
     private NotebookHtml() {
     }
 
     static String escape(String value) {
-        return escapeText(value)
-                .replace("\"", "&quot;")
-                .replace("'", "&#39;");
+        return tech.kayys.javaland.kernel.jupyter.NotebookHtml.escape(value);
     }
 
     static String escapeText(String value) {
-        return value
-                .replace("&", "&amp;")
-                .replace("<", "&lt;")
-                .replace(">", "&gt;");
+        return tech.kayys.javaland.kernel.jupyter.NotebookHtml.escapeText(value);
     }
 }
